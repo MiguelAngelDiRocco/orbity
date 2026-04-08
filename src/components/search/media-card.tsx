@@ -54,36 +54,57 @@ export function MediaCard({ item, userId }: Props) {
   async function handleAdd() {
     setLoading(true);
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic status string from Select
+      const statusValue = status as any;
+      let result: {
+        gamification?: {
+          xp?: { xpGained: number; leveledUp: boolean; newLevel: number } | null;
+          achievements?: { nameEs: string; xpBonus: number }[];
+        } | null;
+      };
+
       if (item.mediaType === 'game') {
-        await addGame({
+        result = await addGame({
           userId,
           igdbId: item.externalId,
           title: item.title,
           coverUrl: item.posterUrl,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic status string
-          status: status as any,
+          status: statusValue,
         });
       } else if (item.mediaType === 'tv') {
-        await addSeries({
+        result = await addSeries({
           userId,
           tmdbId: item.externalId,
           title: item.title,
           posterUrl: item.posterUrl,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic status string
-          status: status as any,
+          status: statusValue,
         });
       } else {
-        await addMovie({
+        result = await addMovie({
           userId,
           tmdbId: item.externalId,
           title: item.title,
           posterUrl: item.posterUrl,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic status string
-          status: status as any,
+          status: statusValue,
         });
       }
+
       setAdded(true);
       toast.success(`"${item.title}" agregado a tu biblioteca`);
+
+      // Gamification notifications
+      const gam = result.gamification;
+      if (gam?.xp) {
+        toast.info(`+${gam.xp.xpGained} XP`);
+        if (gam.xp.leveledUp) {
+          toast.success(`¡Subiste al nivel ${gam.xp.newLevel}!`, { duration: 5000 });
+        }
+      }
+      if (gam?.achievements?.length) {
+        for (const ach of gam.achievements) {
+          toast.success(`🏆 ${ach.nameEs} (+${ach.xpBonus} XP)`, { duration: 5000 });
+        }
+      }
     } catch {
       toast.error('No se pudo agregar. Intentá de nuevo.');
     } finally {
