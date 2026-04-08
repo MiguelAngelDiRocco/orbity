@@ -35,7 +35,7 @@ export const authConfig = {
       // Strip locale prefix
       const strippedPath = pathname.replace(/^\/(es|en)/, '') || '/';
 
-      const publicPages = ['/', '/login', '/register', '/forgot-password'];
+      const publicPages = ['/', '/login', '/register', '/forgot-password', '/reset-password'];
       const isPublicPage = publicPages.includes(strippedPath) || strippedPath.startsWith('/u/');
 
       if (!isPublicPage && !isLoggedIn) {

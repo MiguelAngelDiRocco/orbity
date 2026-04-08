@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { forgotPasswordSchema, type ForgotPasswordInput } from '@/lib/validations/auth';
+import { requestPasswordReset } from '@/lib/actions/auth';
 
 export default function ForgotPasswordPage() {
   const t = useTranslations('auth');
@@ -30,8 +31,7 @@ export default function ForgotPasswordPage() {
 
   const onSubmit = (values: ForgotPasswordInput) => {
     startTransition(async () => {
-      // TODO Phase 7: send actual password reset email
-      console.log('[forgot-password] Reset requested for:', values.email);
+      await requestPasswordReset(values.email);
       setSubmitted(true);
     });
   };
