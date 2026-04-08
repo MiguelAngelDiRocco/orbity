@@ -1,0 +1,67 @@
+import Image from 'next/image';
+import { Badge } from '@/components/ui/badge';
+
+const STATUS_LABELS: Record<string, string> = {
+  PLAYING: 'Jugando',
+  COMPLETED: 'Completado',
+  ABANDONED: 'Abandonado',
+  BACKLOG: 'Backlog',
+  WATCHING: 'Viendo',
+  WATCHED: 'Visto',
+  WANT_TO_WATCH: 'Quiero ver',
+};
+
+const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
+  PLAYING: 'default',
+  WATCHING: 'default',
+  COMPLETED: 'secondary',
+  WATCHED: 'secondary',
+  ABANDONED: 'destructive',
+  BACKLOG: 'outline',
+  WANT_TO_WATCH: 'outline',
+};
+
+type Props = {
+  title: string;
+  posterUrl?: string | null;
+  status: string;
+  rating?: number | null;
+  sub?: string;
+};
+
+export function LibraryCard({ title, posterUrl, status, rating, sub }: Props) {
+  return (
+    <div className="group flex flex-col overflow-hidden rounded-lg border border-border/50 bg-card transition-shadow hover:shadow-md">
+      {/* Poster */}
+      <div className="relative aspect-[2/3] w-full bg-muted">
+        {posterUrl ? (
+          <Image
+            src={posterUrl}
+            alt={title}
+            fill
+            className="object-cover transition-opacity group-hover:opacity-90"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 180px"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-2xl text-muted-foreground">
+            ?
+          </div>
+        )}
+      </div>
+
+      {/* Info */}
+      <div className="flex flex-col gap-1 p-2">
+        <p className="line-clamp-2 text-xs font-medium leading-tight">{title}</p>
+        {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+        <div className="mt-1 flex items-center justify-between gap-1">
+          <Badge variant={STATUS_VARIANT[status] ?? 'outline'} className="px-1.5 py-0 text-[10px]">
+            {STATUS_LABELS[status] ?? status}
+          </Badge>
+          {rating && (
+            <span className="font-mono text-[10px] text-muted-foreground">{rating}/10★</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
