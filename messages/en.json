@@ -1,0 +1,105 @@
+{
+  "common": {
+    "appName": "Orbita",
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "confirm": "Confirm",
+    "close": "Close"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "games": "Games",
+    "series": "Series",
+    "movies": "Movies",
+    "friends": "Friends",
+    "rankings": "Rankings",
+    "achievements": "Achievements",
+    "profile": "Profile",
+    "settings": "Settings"
+  },
+  "auth": {
+    "login": "Log in",
+    "register": "Sign up",
+    "logout": "Log out",
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "forgotPassword": "Forgot your password?",
+    "resetPassword": "Reset password",
+    "loginWithGoogle": "Continue with Google",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "username": "Username"
+  },
+  "dashboard": {
+    "totalXp": "Total XP",
+    "level": "Level",
+    "currentStreak": "Current streak",
+    "hoursPlayed": "Hours played",
+    "episodesWatched": "Episodes watched",
+    "moviesWatched": "Movies watched",
+    "friends": "Friends",
+    "recentActivity": "Recent activity",
+    "weeklyProgress": "Weekly progress",
+    "upcomingAchievements": "Upcoming achievements"
+  },
+  "media": {
+    "playing": "Playing",
+    "completed": "Completed",
+    "abandoned": "Abandoned",
+    "backlog": "Backlog",
+    "watched": "Watched",
+    "watching": "Watching",
+    "rating": "Rating",
+    "review": "Review",
+    "hours": "hours",
+    "episodes": "episodes",
+    "season": "Season",
+    "rewatch": "Rewatch",
+    "addToLibrary": "Add to library",
+    "removeFromLibrary": "Remove from library",
+    "markAsCompleted": "Mark as completed",
+    "startTimer": "Start timer",
+    "stopTimer": "Stop timer"
+  },
+  "social": {
+    "addFriend": "Add friend",
+    "removeFriend": "Remove friend",
+    "pendingRequests": "Pending requests",
+    "accept": "Accept",
+    "reject": "Reject",
+    "compare": "Compare",
+    "weeklyRanking": "Weekly ranking",
+    "monthlyRanking": "Monthly ranking",
+    "allTimeRanking": "All-time ranking",
+    "globalRanking": "Global ranking"
+  },
+  "achievements": {
+    "unlocked": "Unlocked",
+    "locked": "Locked",
+    "progress": "Progress",
+    "common": "Common",
+    "rare": "Rare",
+    "epic": "Epic",
+    "legendary": "Legendary"
+  },
+  "xp": {
+    "gained": "+{amount} XP",
+    "levelUp": "You reached level {level}!",
+    "streakBonus": "Streak bonus: +{percent}%"
+  },
+  "home": {
+    "title": "Orbita",
+    "subtitle": "Track your games, series and movies. Earn XP and compete with friends.",
+    "games": "Games",
+    "series": "Series",
+    "movies": "Movies"
+  }
+}
