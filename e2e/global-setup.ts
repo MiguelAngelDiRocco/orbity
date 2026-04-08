@@ -11,8 +11,7 @@ export default async function globalSetup() {
   }
 
   console.log('[E2E setup] Pushing schema to test DB…');
-  execSync('npx prisma db push --skip-generate', {
-    env: { ...process.env, DATABASE_URL: testUrl },
+  execSync(`npx prisma db push --url "${testUrl}"`, {
     stdio: 'inherit',
   });
 
@@ -20,7 +19,7 @@ export default async function globalSetup() {
   const client = new Client({ connectionString: testUrl });
   await client.connect();
   try {
-    await client.query('DELETE FROM users');
+    await client.query('TRUNCATE TABLE users CASCADE');
   } finally {
     await client.end();
   }

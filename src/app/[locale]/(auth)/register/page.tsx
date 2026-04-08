@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { Eye, EyeOff, Loader2, Check, X } from 'lucide-react';
+import { useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -26,6 +27,7 @@ import { cn } from '@/lib/utils';
 
 export default function RegisterPage() {
   const t = useTranslations('auth');
+  const locale = useLocale();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [showPassword, setShowPassword] = useState(false);
@@ -78,7 +80,7 @@ export default function RegisterPage() {
         redirect: false,
       });
 
-      router.push('/dashboard');
+      router.push(`/${locale}/dashboard`);
       router.refresh();
     });
   };

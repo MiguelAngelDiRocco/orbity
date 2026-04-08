@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
@@ -25,6 +25,7 @@ import { Separator } from '@/components/ui/separator';
 export default function LoginPage() {
   const t = useTranslations('auth');
   const tNav = useTranslations('nav');
+  const locale = useLocale();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [showPassword, setShowPassword] = useState(false);
@@ -49,14 +50,14 @@ export default function LoginPage() {
         return;
       }
 
-      router.push('/dashboard');
+      router.push(`/${locale}/dashboard`);
       router.refresh();
     });
   };
 
   const handleGoogle = () => {
     startTransition(async () => {
-      await signIn('google', { callbackUrl: '/dashboard' });
+      await signIn('google', { callbackUrl: `/${locale}/dashboard` });
     });
   };
 

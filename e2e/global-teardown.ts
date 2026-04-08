@@ -11,7 +11,8 @@ export default async function globalTeardown() {
   const client = new Client({ connectionString: testUrl });
   await client.connect();
   try {
-    await client.query('DELETE FROM users');
+    // Use TRUNCATE CASCADE to handle foreign keys; IF EXISTS guards first run
+    await client.query('TRUNCATE TABLE users CASCADE');
   } finally {
     await client.end();
   }

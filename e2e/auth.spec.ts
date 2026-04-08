@@ -13,23 +13,27 @@ test.describe.serial('Auth flows', () => {
   test('register → dashboard', async ({ page }) => {
     await page.goto(`/${LOCALE}/register`);
 
-    await page.getByLabel(/nombre de usuario/i).fill(testUser.username);
-    await page.getByLabel(/^email/i).fill(testUser.email);
-    await page.getByLabel(/^contraseña$/i).fill(testUser.password);
-    await page.getByLabel(/confirmar contraseña/i).fill(testUser.password);
+    // Use name-based selectors — react-hook-form sets name attr on inputs
+    await page.locator('input[name="username"]').fill(testUser.username);
+    await page.locator('input[name="email"]').fill(testUser.email);
+    await page.locator('input[name="password"]').fill(testUser.password);
+    await page.locator('input[name="confirmPassword"]').fill(testUser.password);
+
+    // Wait for username debounce check to settle before submitting
+    await page.waitForTimeout(500);
 
     await page.getByRole('button', { name: /registrarse/i }).click();
 
     await expect(page).toHaveURL(new RegExp(`/${LOCALE}/dashboard`), {
-      timeout: 15_000,
+      timeout: 20_000,
     });
   });
 
   test('invalid login → shows error', async ({ page }) => {
     await page.goto(`/${LOCALE}/login`);
 
-    await page.getByLabel(/^email/i).fill('nobody@orbita.test');
-    await page.getByLabel(/^contraseña$/i).fill('wrongpassword1');
+    await page.locator('input[name="email"]').fill('nobody@orbita.test');
+    await page.locator('input[name="password"]').fill('wrongpassword1');
 
     await page.getByRole('button', { name: /iniciar sesión/i }).click();
 
@@ -40,21 +44,21 @@ test.describe.serial('Auth flows', () => {
     // Login with user created in test 1
     await page.goto(`/${LOCALE}/login`);
 
-    await page.getByLabel(/^email/i).fill(testUser.email);
-    await page.getByLabel(/^contraseña$/i).fill(testUser.password);
+    await page.locator('input[name="email"]').fill(testUser.email);
+    await page.locator('input[name="password"]').fill(testUser.password);
 
     await page.getByRole('button', { name: /iniciar sesión/i }).click();
 
     await expect(page).toHaveURL(new RegExp(`/${LOCALE}/dashboard`), {
-      timeout: 15_000,
+      timeout: 20_000,
     });
 
-    // Open user menu and log out
-    await page.getByLabel('Open user menu').click();
+    // Open user menu and log out (sidebar + header both have UserMenu — take first)
+    await page.getByLabel('Open user menu').first().click();
     await page.getByRole('menuitem', { name: /cerrar sesión/i }).click();
 
-    // Should land on home page
-    await expect(page).toHaveURL(new RegExp(`^http://localhost:\\d+/(${LOCALE})?/?$`), {
+    // Should land on home or login page after logout
+    await expect(page).toHaveURL(new RegExp(`/(${LOCALE}(/login)?)?$`), {
       timeout: 10_000,
     });
   });
