@@ -41,6 +41,9 @@ model User {
 
   gameSessions GameSession[]
 
+  steamProfile         SteamProfile?
+  steamLibraryEntries  SteamLibraryEntry[]
+
   @@map("users")
 }
 
@@ -405,6 +408,53 @@ model Activity {
   @@index([userId, createdAt])
   @@index([createdAt])
   @@map("activities")
+}
+
+// ─── STEAM SYNC ──────────────────────────────────────────────────────────────
+
+model SteamProfile {
+  id          String    @id @default(cuid())
+  userId      String    @unique
+  steamId     String    @unique
+  personaName String
+  avatarUrl   String?
+  profileUrl  String?
+  syncedAt    DateTime?
+  isPublic    Boolean   @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("steam_profiles")
+}
+
+model SteamGame {
+  id             String @id @default(cuid())
+  steamAppId     String @unique // Steam appid as string
+  name           String
+  headerImageUrl String?
+  iconUrl        String?
+
+  entries SteamLibraryEntry[]
+
+  @@map("steam_games")
+}
+
+model SteamLibraryEntry {
+  id              String    @id @default(cuid())
+  userId          String
+  steamGameId     String
+  appId           String
+  playtimeForever Int       // minutes
+  playtime2Weeks  Int?      // minutes
+  lastPlayed      DateTime?
+  syncedAt        DateTime
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  steamGame SteamGame @relation(fields: [steamGameId], references: [id])
+
+  @@unique([userId, appId])
+  @@index([userId, playtimeForever])
+  @@map("steam_library_entries")
 }
 
 // ─── PASSWORD RESET ─────────────────────────────────────────────────────────

@@ -3,7 +3,8 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Shield, Palette, UserCog } from 'lucide-react';
+import { Shield, Palette, UserCog, Link2, Loader2, RefreshCw, Unlink } from 'lucide-react';
+import Image from 'next/image';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,14 +21,30 @@ import { ThemeToggle } from '@/components/common/theme-toggle';
 import { LanguageToggle } from '@/components/common/language-toggle';
 import { changePassword, deleteAccount } from '@/lib/actions/auth';
 import { updateProfile } from '@/lib/actions/profile';
+import { connectSteam, disconnectSteam } from '@/lib/actions/steam';
+
+type SteamProfileProps = {
+  steamId: string;
+  personaName: string;
+  avatarUrl: string | null;
+  syncedAt: Date | null;
+  isPublic: boolean;
+  gamesCount: number;
+};
 
 type Props = {
   userId: string;
   visibility: string;
   hasPassword: boolean;
+  steamProfile: SteamProfileProps | null;
 };
 
-export function SettingsTabs({ userId, visibility: initialVisibility, hasPassword }: Props) {
+export function SettingsTabs({
+  userId,
+  visibility: initialVisibility,
+  hasPassword,
+  steamProfile: initialSteamProfile,
+}: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -39,6 +56,11 @@ export function SettingsTabs({ userId, visibility: initialVisibility, hasPasswor
 
   // Privacy
   const [visibility, setVisibility] = useState(initialVisibility);
+
+  // Steam
+  const [steamInput, setSteamInput] = useState('');
+  const [steamProfile, setSteamProfile] = useState<SteamProfileProps | null>(initialSteamProfile);
+  const [isSteamPending, startSteamTransition] = useTransition();
 
   function handleChangePassword() {
     if (newPw !== confirmPw) {
@@ -83,6 +105,48 @@ export function SettingsTabs({ userId, visibility: initialVisibility, hasPasswor
     });
   }
 
+  function handleConnectSteam() {
+    if (!steamInput.trim()) return;
+    startSteamTransition(async () => {
+      const result = await connectSteam(userId, steamInput.trim());
+      if (result.success) {
+        toast.success(`Steam conectado: ${result.personaName}`);
+        setSteamInput('');
+        router.refresh();
+      } else {
+        toast.error(result.error);
+      }
+    });
+  }
+
+  function handleSyncSteam() {
+    startSteamTransition(async () => {
+      const res = await fetch('/api/steam/sync');
+      if (res.ok) {
+        const data = (await res.json()) as { synced: number };
+        toast.success(`Biblioteca sincronizada: ${data.synced} juegos`);
+        setSteamProfile((prev) => (prev ? { ...prev, syncedAt: new Date() } : prev));
+        router.refresh();
+      } else {
+        const data = (await res.json()) as { error?: string };
+        toast.error(data.error ?? 'Error al sincronizar');
+      }
+    });
+  }
+
+  function handleDisconnectSteam() {
+    startSteamTransition(async () => {
+      const result = await disconnectSteam(userId);
+      if (result.success) {
+        toast.success('Steam desconectado');
+        setSteamProfile(null);
+        router.refresh();
+      } else {
+        toast.error('Error al desconectar Steam');
+      }
+    });
+  }
+
   return (
     <Tabs defaultValue="account">
       <TabsList className="mb-4 w-full">
@@ -93,6 +157,10 @@ export function SettingsTabs({ userId, visibility: initialVisibility, hasPasswor
         <TabsTrigger value="privacy" className="flex-1 gap-1.5">
           <Shield className="h-3.5 w-3.5" />
           Privacidad
+        </TabsTrigger>
+        <TabsTrigger value="connections" className="flex-1 gap-1.5">
+          <Link2 className="h-3.5 w-3.5" />
+          Conexiones
         </TabsTrigger>
         <TabsTrigger value="appearance" className="flex-1 gap-1.5">
           <Palette className="h-3.5 w-3.5" />
@@ -176,6 +244,114 @@ export function SettingsTabs({ userId, visibility: initialVisibility, hasPasswor
           <p className="text-xs text-muted-foreground">
             Controlá quién puede ver tu perfil y estadísticas.
           </p>
+        </div>
+      </TabsContent>
+
+      {/* Connections */}
+      <TabsContent value="connections" className="mt-0 space-y-6">
+        <div className="space-y-4">
+          <div>
+            <h3 className="text-sm font-semibold">Steam</h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Conectá tu cuenta de Steam para ver tu biblioteca y estadísticas de juego.
+            </p>
+          </div>
+
+          {steamProfile ? (
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="flex items-center gap-3">
+                {steamProfile.avatarUrl && (
+                  <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full">
+                    <Image
+                      src={steamProfile.avatarUrl}
+                      alt={steamProfile.personaName}
+                      fill
+                      className="object-cover"
+                      sizes="40px"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{steamProfile.personaName}</p>
+                  <p className="font-mono text-xs text-muted-foreground">
+                    {steamProfile.gamesCount} juegos
+                    {steamProfile.syncedAt && (
+                      <>
+                        {' '}
+                        · Sync:{' '}
+                        {new Date(steamProfile.syncedAt).toLocaleDateString('es-AR', {
+                          day: 'numeric',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3 flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleSyncSteam}
+                  disabled={isSteamPending}
+                >
+                  {isSteamPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
+                  Sincronizar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={handleDisconnectSteam}
+                  disabled={isSteamPending}
+                >
+                  <Unlink className="h-3.5 w-3.5" />
+                  Desconectar
+                </Button>
+              </div>
+
+              {!steamProfile.isPublic && (
+                <p className="mt-2 text-xs text-destructive">
+                  Tu perfil de Steam está privado. La sincronización no funcionará hasta que lo
+                  hagas público.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="steam-input">Steam ID o URL de perfil</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="steam-input"
+                    placeholder="76561198... o tu nombre de vanidad"
+                    value={steamInput}
+                    onChange={(e) => setSteamInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleConnectSteam();
+                    }}
+                  />
+                  <Button
+                    size="sm"
+                    onClick={handleConnectSteam}
+                    disabled={isSteamPending || !steamInput.trim()}
+                  >
+                    {isSteamPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Conectar'}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Tu perfil de Steam debe ser público. Podés usar tu Steam ID64, nombre de vanidad o
+                  URL completa (steamcommunity.com/id/...).
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </TabsContent>
 

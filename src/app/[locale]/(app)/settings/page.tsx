@@ -7,10 +7,24 @@ export default async function SettingsPage() {
   const session = await auth();
   const userId = session?.user?.id ?? '';
 
-  const [user, profile] = await Promise.all([
+  const [user, profile, steamProfile] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, select: { passwordHash: true } }),
     db.profile.findUnique({ where: { userId }, select: { visibility: true } }),
+    db.steamProfile.findUnique({
+      where: { userId },
+      select: {
+        steamId: true,
+        personaName: true,
+        avatarUrl: true,
+        syncedAt: true,
+        isPublic: true,
+      },
+    }),
   ]);
+
+  const steamLibraryCount = steamProfile
+    ? await db.steamLibraryEntry.count({ where: { userId } })
+    : 0;
 
   return (
     <div className="mx-auto max-w-2xl p-6">
@@ -23,6 +37,18 @@ export default async function SettingsPage() {
         userId={userId}
         visibility={profile?.visibility ?? 'PUBLIC'}
         hasPassword={!!user?.passwordHash}
+        steamProfile={
+          steamProfile
+            ? {
+                steamId: steamProfile.steamId,
+                personaName: steamProfile.personaName,
+                avatarUrl: steamProfile.avatarUrl,
+                syncedAt: steamProfile.syncedAt,
+                isPublic: steamProfile.isPublic,
+                gamesCount: steamLibraryCount,
+              }
+            : null
+        }
       />
     </div>
   );
