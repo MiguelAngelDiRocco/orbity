@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { LevelProgress } from '@/components/profile/level-progress';
 import { StatCard } from '@/components/profile/stat-card';
-import { Flame, Gamepad2, Tv, Film, Pencil } from 'lucide-react';
+import { Flame, Gamepad2, Tv, Film, Pencil, Trophy } from 'lucide-react';
 
 export default async function ProfilePage() {
   const [t, locale, session] = await Promise.all([getTranslations('profile'), getLocale(), auth()]);
@@ -31,7 +31,7 @@ export default async function ProfilePage() {
       streaks: {
         orderBy: { createdAt: 'desc' },
         take: 1,
-        select: { currentDays: true },
+        select: { currentDays: true, longestDays: true },
       },
       _count: {
         select: {
@@ -57,6 +57,7 @@ export default async function ProfilePage() {
   const totalXp = userData.profile?.totalXp ?? 0;
   const progress = xpProgress(totalXp);
   const streakDays = userData.streaks[0]?.currentDays ?? 0;
+  const longestStreak = userData.streaks[0]?.longestDays ?? 0;
   const avatarSrc = userData.profile?.avatarUrl ?? userData.image ?? undefined;
 
   return (
@@ -110,8 +111,9 @@ export default async function ProfilePage() {
         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {t('statsTitle')}
         </h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard icon={Flame} label={t('streak')} value={streakDays} />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <StatCard icon={Flame} label={t('streak')} value={`${streakDays}d`} />
+          <StatCard icon={Trophy} label="Mejor racha" value={`${longestStreak}d`} />
           <StatCard
             icon={Gamepad2}
             label={t('gamesCompleted')}
