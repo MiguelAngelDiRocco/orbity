@@ -48,6 +48,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
+  events: {
+    async createUser({ user }) {
+      // Ensure Profile + Streak exist for OAuth users (Credentials creates them in registerUser)
+      if (user.id) {
+        const existing = await db.profile.findUnique({ where: { userId: user.id } });
+        if (!existing) {
+          await db.profile.create({
+            data: { userId: user.id, totalXp: 0, level: 1, visibility: 'PUBLIC' },
+          });
+          await db.streak.create({
+            data: { userId: user.id, currentDays: 0, longestDays: 0 },
+          });
+        }
+      }
+    },
+  },
   callbacks: {
     ...authConfig.callbacks,
     async jwt({ token, user, trigger, session }) {
