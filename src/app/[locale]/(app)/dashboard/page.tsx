@@ -46,7 +46,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
 
   // Steam data — only if connected
   // eslint-disable-next-line react-hooks/purity -- server component, runs once per request
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const nowMs = Date.now();
+  const thirtyDaysAgo = new Date(nowMs - 30 * 24 * 60 * 60 * 1000);
 
   const [steamStats, topGames, recentDbGames] = steamProfile
     ? await Promise.all([
@@ -92,33 +93,33 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
       : null;
 
   return (
-    <div className="px-6 py-6 space-y-10">
+    <div className="px-6 py-6 space-y-10 overflow-x-hidden">
       {/* ── SECTION 1: Hero row ─────────────────────────────────────────── */}
-      <div className="flex flex-col gap-6 rounded-lg border border-border bg-card p-6 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-6 rounded-lg border border-border bg-card p-8 lg:flex-row lg:items-center lg:justify-between">
         {/* Left: user identity + XP progress */}
         <div className="flex items-center gap-4">
-          <Avatar className="h-16 w-16 shrink-0">
+          <Avatar className="h-20 w-20 shrink-0">
             <AvatarImage src={session?.user?.image ?? undefined} />
-            <AvatarFallback className="bg-[var(--color-amber-muted)] text-primary font-display text-xl font-700">
+            <AvatarFallback className="bg-[var(--color-amber-muted)] text-primary font-display text-2xl font-700">
               {initials(session?.user?.name, session?.user?.username)}
             </AvatarFallback>
           </Avatar>
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-700 tracking-tight truncate">
+            <h1 className="font-display text-4xl font-800 tracking-tight truncate">
               Bienvenido, {displayName(session?.user?.name, session?.user?.username)}
             </h1>
-            <p className="font-mono text-sm text-muted-foreground mt-0.5">
+            <p className="font-mono text-base text-muted-foreground mt-0.5">
               Nivel {progress.level} · {totalXp.toLocaleString('es-AR')} XP
             </p>
             {/* XP progress bar */}
-            <div className="mt-2 w-64">
-              <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
+            <div className="mt-2 w-80">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full rounded-full bg-primary transition-all"
                   style={{ width: `${progress.percentage}%` }}
                 />
               </div>
-              <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+              <p className="mt-1 font-mono text-xs text-muted-foreground">
                 {(progress.needed - progress.current).toLocaleString('es-AR')} XP para nivel{' '}
                 {progress.level + 1}
               </p>
@@ -127,7 +128,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
         </div>
 
         {/* Right: 4 big stats */}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:shrink-0">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:shrink-0">
           {[
             {
               value: steamStats ? `${steamStats.totalHours.toLocaleString('es-AR')}h` : '—',
@@ -147,10 +148,10 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
             },
           ].map(({ value, label }) => (
             <div key={label} className="flex flex-col items-start gap-0.5">
-              <span className="font-mono text-[2rem] font-medium leading-none tabular-nums">
+              <span className="font-mono text-5xl font-medium leading-none tabular-nums">
                 {value}
               </span>
-              <span className="text-xs text-muted-foreground">{label}</span>
+              <span className="text-sm text-muted-foreground">{label}</span>
             </div>
           ))}
         </div>
@@ -163,7 +164,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
           {topCarouselEntries.length > 0 && (
             <section>
               <div className="mb-4 flex items-baseline justify-between gap-4">
-                <h2 className="font-display text-lg font-600">Más jugados</h2>
+                <h2 className="font-display text-xl font-600 tracking-tight">Más jugados</h2>
                 {steamStats && (
                   <span className="font-mono text-xs text-muted-foreground shrink-0">
                     {steamStats.totalHours.toLocaleString('es-AR')}h en{' '}
@@ -171,15 +172,17 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                   </span>
                 )}
               </div>
-              <GameCarousel entries={topCarouselEntries} size="large" />
+              <GameCarousel entries={topCarouselEntries} size="large" nowMs={nowMs} />
             </section>
           )}
 
           {/* ── SECTION 3: Recently played carousel ──────────────────────── */}
           {recentCarouselEntries.length > 0 && (
             <section>
-              <h2 className="mb-4 font-display text-lg font-600">Jugado recientemente</h2>
-              <GameCarousel entries={recentCarouselEntries} size="medium" />
+              <h2 className="mb-4 font-display text-xl font-600 tracking-tight">
+                Jugado recientemente
+              </h2>
+              <GameCarousel entries={recentCarouselEntries} size="medium" nowMs={nowMs} />
             </section>
           )}
 
@@ -188,17 +191,17 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
             <section>
               <div className="grid gap-4 sm:grid-cols-3">
                 {/* Most played game */}
-                <div className="flex flex-col gap-1 rounded-lg border border-border bg-card p-4">
+                <div className="flex flex-col gap-1 rounded-lg border border-border bg-card p-5">
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <Gamepad2 className="h-3.5 w-3.5" />
-                    <span className="text-xs">Más jugado</span>
+                    <Gamepad2 className="h-4 w-4" />
+                    <span className="text-sm">Más jugado</span>
                   </div>
                   {steamStats.mostPlayedGame ? (
                     <>
-                      <p className="font-display text-sm font-600 truncate mt-1">
+                      <p className="font-display text-base font-600 truncate mt-1">
                         {steamStats.mostPlayedGame.name}
                       </p>
-                      <span className="font-mono text-lg font-medium text-primary">
+                      <span className="font-mono text-2xl font-medium text-primary">
                         {steamStats.mostPlayedGame.hours.toLocaleString('es-AR')}h
                       </span>
                     </>
@@ -208,15 +211,15 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                 </div>
 
                 {/* Most recent game */}
-                <div className="flex flex-col gap-1 rounded-lg border border-border bg-card p-4">
+                <div className="flex flex-col gap-1 rounded-lg border border-border bg-card p-5">
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <Flame className="h-3.5 w-3.5" />
-                    <span className="text-xs">Última sesión</span>
+                    <Flame className="h-4 w-4" />
+                    <span className="text-sm">Última sesión</span>
                   </div>
                   {steamStats.mostRecentGame ? (
                     <>
                       {steamStats.mostRecentGame.headerImageUrl && (
-                        <div className="relative mt-1 h-10 w-full overflow-hidden rounded bg-muted/50">
+                        <div className="relative mt-1 h-16 w-full overflow-hidden rounded bg-muted/50">
                           <Image
                             src={steamStats.mostRecentGame.headerImageUrl}
                             alt={steamStats.mostRecentGame.name}
@@ -226,7 +229,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                           />
                         </div>
                       )}
-                      <p className="font-display text-sm font-600 truncate">
+                      <p className="font-display text-base font-600 truncate">
                         {steamStats.mostRecentGame.name}
                       </p>
                     </>
@@ -236,15 +239,15 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                 </div>
 
                 {/* Average hours per game */}
-                <div className="flex flex-col gap-1 rounded-lg border border-border bg-card p-4">
+                <div className="flex flex-col gap-1 rounded-lg border border-border bg-card p-5">
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <Trophy className="h-3.5 w-3.5" />
-                    <span className="text-xs">Promedio</span>
+                    <Trophy className="h-4 w-4" />
+                    <span className="text-sm">Promedio</span>
                   </div>
-                  <span className="font-mono text-lg font-medium text-primary mt-1">
+                  <span className="font-mono text-2xl font-medium text-primary mt-1">
                     {avgHoursPerGame !== null ? `${avgHoursPerGame}h` : '—'}
                   </span>
-                  <span className="text-xs text-muted-foreground">por juego</span>
+                  <span className="text-sm text-muted-foreground">por juego</span>
                 </div>
               </div>
             </section>
@@ -278,20 +281,20 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
       {/* ── SECTION 5: Recent achievements ──────────────────────────────── */}
       {recentAchievements.length > 0 && (
         <section>
-          <h2 className="mb-4 font-display text-lg font-600">Logros recientes</h2>
-          <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <h2 className="mb-4 font-display text-xl font-600 tracking-tight">Logros recientes</h2>
+          <div className="flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {recentAchievements.map(({ id, achievement, unlockedAt }) => (
               <div
                 key={id}
-                className="flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-amber-border)] bg-[var(--color-amber-muted)] px-3 py-2"
+                className="flex shrink-0 items-center gap-2 rounded-lg border border-[var(--color-amber-border)] bg-[var(--color-amber-muted)] px-4 py-3"
               >
-                <Trophy className="h-4 w-4 text-primary shrink-0" />
+                <Trophy className="h-5 w-5 text-primary shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-xs font-medium truncate max-w-[120px]">{achievement.nameEs}</p>
-                  <p className="font-mono text-[10px] text-primary">+{achievement.xpBonus} XP</p>
+                  <p className="text-sm font-medium truncate max-w-[160px]">{achievement.nameEs}</p>
+                  <p className="font-mono text-xs text-primary">+{achievement.xpBonus} XP</p>
                 </div>
                 {unlockedAt && (
-                  <span className="text-[10px] text-muted-foreground shrink-0">
+                  <span className="text-xs text-muted-foreground shrink-0">
                     {new Date(unlockedAt).toLocaleDateString('es-AR', {
                       day: 'numeric',
                       month: 'short',
