@@ -14,9 +14,9 @@ type HeaderUser = {
   level: number;
 };
 
-type HeaderProps = { user: HeaderUser; userId: string };
+type HeaderProps = { user: HeaderUser; userId: string; pendingRequestCount?: number };
 
-export function Header({ user, userId }: HeaderProps) {
+export function Header({ user, userId, pendingRequestCount = 0 }: HeaderProps) {
   const t = useTranslations('common');
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -54,9 +54,14 @@ export function Header({ user, userId }: HeaderProps) {
             <Search className="h-5 w-5" />
           </Button>
 
-          {/* Notifications (placeholder) */}
-          <Button variant="ghost" size="icon" aria-label="Notifications">
+          {/* Notifications */}
+          <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
             <Bell className="h-5 w-5" />
+            {pendingRequestCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                {pendingRequestCount > 9 ? '9+' : pendingRequestCount}
+              </span>
+            )}
           </Button>
 
           <UserMenu user={user} />

@@ -3,6 +3,7 @@ import { auth } from '@/auth';
 import { Sidebar } from '@/components/layout/sidebar';
 import { MobileNav } from '@/components/layout/mobile-nav';
 import { Header } from '@/components/layout/header';
+import { getPendingRequestCount } from '@/lib/actions/friends';
 
 export default async function AppLayout({
   children,
@@ -17,6 +18,8 @@ export default async function AppLayout({
   if (!session?.user) {
     redirect(`/${locale}/login`);
   }
+
+  const [pendingCount] = await Promise.all([getPendingRequestCount(session.user.id!)]);
 
   const user = {
     id: session.user.id,
@@ -34,7 +37,7 @@ export default async function AppLayout({
 
       {/* Main content area */}
       <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
-        <Header user={user} userId={user.id ?? ''} />
+        <Header user={user} userId={user.id ?? ''} pendingRequestCount={pendingCount} />
         <main className="flex-1 overflow-y-auto pb-16 lg:pb-0">{children}</main>
       </div>
 
