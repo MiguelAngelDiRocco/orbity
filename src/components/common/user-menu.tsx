@@ -65,7 +65,7 @@ export function UserMenu({ user }: UserMenuProps) {
           <User className="mr-2 h-4 w-4" />
           {t('profile')}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => router.push(`/${locale}/profile/edit`)}>
+        <DropdownMenuItem onClick={() => router.push(`/${locale}/settings`)}>
           <Settings className="mr-2 h-4 w-4" />
           {t('settings')}
         </DropdownMenuItem>
