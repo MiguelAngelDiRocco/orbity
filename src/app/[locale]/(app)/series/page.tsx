@@ -3,7 +3,8 @@ import { auth } from '@/auth';
 import { getSeries } from '@/lib/actions/library';
 import { LibraryCard } from '@/components/library/library-card';
 
-export default async function SeriesPage() {
+export default async function SeriesPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   const session = await auth();
   const userId = session?.user?.id ?? '';
   const series = await getSeries(userId);
@@ -32,6 +33,7 @@ export default async function SeriesPage() {
               posterUrl={s.posterUrl}
               status={s.status}
               rating={s.rating}
+              href={`/${locale}/series/${s.id}`}
             />
           ))}
         </div>

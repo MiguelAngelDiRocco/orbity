@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -27,11 +28,12 @@ type Props = {
   status: string;
   rating?: number | null;
   sub?: string;
+  href?: string;
 };
 
-export function LibraryCard({ title, posterUrl, status, rating, sub }: Props) {
+function CardContent({ title, posterUrl, status, rating, sub }: Omit<Props, 'href'>) {
   return (
-    <div className="group flex flex-col overflow-hidden rounded-lg border border-border/50 bg-card transition-shadow hover:shadow-md">
+    <>
       {/* Poster */}
       <div className="relative aspect-[2/3] w-full bg-muted">
         {posterUrl ? (
@@ -62,6 +64,25 @@ export function LibraryCard({ title, posterUrl, status, rating, sub }: Props) {
           )}
         </div>
       </div>
+    </>
+  );
+}
+
+const cardClass =
+  'group flex flex-col overflow-hidden rounded-lg border border-border/50 bg-card transition-shadow hover:shadow-md';
+
+export function LibraryCard({ href, ...rest }: Props) {
+  if (href) {
+    return (
+      <Link href={href} className={cardClass}>
+        <CardContent {...rest} />
+      </Link>
+    );
+  }
+
+  return (
+    <div className={cardClass}>
+      <CardContent {...rest} />
     </div>
   );
 }

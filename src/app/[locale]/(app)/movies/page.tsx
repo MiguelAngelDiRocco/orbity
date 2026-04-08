@@ -3,7 +3,8 @@ import { auth } from '@/auth';
 import { getMovies } from '@/lib/actions/library';
 import { LibraryCard } from '@/components/library/library-card';
 
-export default async function MoviesPage() {
+export default async function MoviesPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   const session = await auth();
   const userId = session?.user?.id ?? '';
   const movies = await getMovies(userId);
@@ -32,6 +33,7 @@ export default async function MoviesPage() {
               posterUrl={m.posterUrl}
               status={m.status}
               rating={m.rating}
+              href={`/${locale}/movies/${m.id}`}
             />
           ))}
         </div>

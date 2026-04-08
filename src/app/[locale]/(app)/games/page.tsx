@@ -3,7 +3,8 @@ import { auth } from '@/auth';
 import { getGames } from '@/lib/actions/library';
 import { LibraryCard } from '@/components/library/library-card';
 
-export default async function GamesPage() {
+export default async function GamesPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   const session = await auth();
   const userId = session?.user?.id ?? '';
   const games = await getGames(userId);
@@ -33,6 +34,7 @@ export default async function GamesPage() {
               status={game.status}
               rating={game.rating}
               sub={game.totalMinutes > 0 ? `${Math.round(game.totalMinutes / 60)}h` : undefined}
+              href={`/${locale}/games/${game.id}`}
             />
           ))}
         </div>
