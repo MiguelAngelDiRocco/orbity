@@ -219,7 +219,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                   {steamStats.mostRecentGame ? (
                     <>
                       {steamStats.mostRecentGame.headerImageUrl && (
-                        <div className="relative mt-1 h-16 w-full overflow-hidden rounded bg-muted/50">
+                        <div className="relative mt-1 w-full overflow-hidden rounded bg-muted/50 aspect-[460/215]">
                           <Image
                             src={steamStats.mostRecentGame.headerImageUrl}
                             alt={steamStats.mostRecentGame.name}
