@@ -1,0 +1,397 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── AUTH (Auth.js / NextAuth v5) ────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  username      String?   @unique
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts Account[]
+  sessions Session[]
+
+  profile       Profile?
+  gameEntries   GameEntry[]
+  seriesEntries SeriesEntry[]
+  movieEntries  MovieEntry[]
+  xpEvents      XpEvent[]
+  achievements  UserAchievement[]
+  streaks       Streak[]
+  activityFeed  Activity[]
+
+  sentRequests     FriendRequest[] @relation("SentRequests")
+  receivedRequests FriendRequest[] @relation("ReceivedRequests")
+  friendshipsA     Friendship[]    @relation("FriendA")
+  friendshipsB     Friendship[]    @relation("FriendB")
+
+  gameSessions GameSession[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ─── PROFILE ─────────────────────────────────────────────────────────────────
+
+enum ProfileVisibility {
+  PUBLIC
+  FRIENDS_ONLY
+  PRIVATE
+}
+
+model Profile {
+  id         String            @id @default(cuid())
+  userId     String            @unique
+  bio        String?           @db.Text
+  avatarUrl  String?
+  totalXp    Int               @default(0)
+  level      Int               @default(1)
+  visibility ProfileVisibility @default(PUBLIC)
+  optInGlobalRanking Boolean   @default(false)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+// ─── MEDIA: GAMES ────────────────────────────────────────────────────────────
+
+enum GameStatus {
+  PLAYING
+  COMPLETED
+  ABANDONED
+  BACKLOG
+}
+
+model GameEntry {
+  id          String     @id @default(cuid())
+  userId      String
+  igdbId      Int
+  title       String
+  coverUrl    String?
+  status      GameStatus @default(BACKLOG)
+  rating      Int?       // 1-10
+  review      String?    @db.Text
+  totalMinutes Int       @default(0)
+  completedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions GameSession[]
+
+  @@unique([userId, igdbId])
+  @@index([userId, status])
+  @@map("game_entries")
+}
+
+model GameSession {
+  id          String    @id @default(cuid())
+  userId      String
+  gameEntryId String
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  durationMin Int?
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gameEntry GameEntry @relation(fields: [gameEntryId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@map("game_sessions")
+}
+
+// ─── MEDIA: SERIES ───────────────────────────────────────────────────────────
+
+enum SeriesStatus {
+  WATCHING
+  COMPLETED
+  ABANDONED
+  BACKLOG
+}
+
+model SeriesEntry {
+  id          String       @id @default(cuid())
+  userId      String
+  tmdbId      Int
+  title       String
+  posterUrl   String?
+  status      SeriesStatus @default(BACKLOG)
+  rating      Int?         // 1-10
+  review      String?      @db.Text
+  isRewatch   Boolean      @default(false)
+  rewatchCount Int         @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  episodes EpisodeWatched[]
+
+  @@unique([userId, tmdbId, isRewatch])
+  @@index([userId, status])
+  @@map("series_entries")
+}
+
+model EpisodeWatched {
+  id            String   @id @default(cuid())
+  seriesEntryId String
+  seasonNumber  Int
+  episodeNumber Int
+  rating        Int?     // 1-10
+  watchedAt     DateTime @default(now())
+
+  seriesEntry SeriesEntry @relation(fields: [seriesEntryId], references: [id], onDelete: Cascade)
+
+  @@unique([seriesEntryId, seasonNumber, episodeNumber])
+  @@index([seriesEntryId, seasonNumber])
+  @@map("episodes_watched")
+}
+
+// ─── MEDIA: MOVIES ───────────────────────────────────────────────────────────
+
+model MovieEntry {
+  id           String   @id @default(cuid())
+  userId       String
+  tmdbId       Int
+  title        String
+  posterUrl    String?
+  rating       Int?     // 1-10
+  review       String?  @db.Text
+  isRewatch    Boolean  @default(false)
+  rewatchCount Int      @default(0)
+  watchedAt    DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tmdbId, isRewatch])
+  @@index([userId])
+  @@map("movie_entries")
+}
+
+// ─── XP & LEVELS ─────────────────────────────────────────────────────────────
+
+enum XpSource {
+  GAME_HOUR           // +10 XP per hour
+  GAME_COMPLETED      // +40 XP
+  EPISODE_WATCHED     // +7 XP
+  SEASON_COMPLETED    // +12 XP
+  MOVIE_WATCHED       // +12 XP
+  REWATCH             // +6 XP
+  ACHIEVEMENT_BONUS   // variable
+  STREAK_BONUS        // variable
+}
+
+model XpEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  amount    Int
+  source    XpSource
+  sourceId  String?  // reference to the media entry that triggered it
+  metadata  Json?    // additional context
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, source])
+  @@map("xp_events")
+}
+
+// ─── ACHIEVEMENTS ────────────────────────────────────────────────────────────
+
+enum AchievementRarity {
+  COMMON
+  RARE
+  EPIC
+  LEGENDARY
+}
+
+enum AchievementCategory {
+  MARATHONIST    // related to watching/playing a lot
+  COLLECTOR      // related to tracking many items
+  CRITIC         // related to reviewing/rating
+  SOCIAL         // related to friends/social features
+  STREAK         // related to daily streaks
+  EXPLORER       // related to variety
+  COMPLETIONIST  // related to completing things
+  SPEEDRUNNER    // related to doing things quickly
+}
+
+model Achievement {
+  id          String              @id @default(cuid())
+  key         String              @unique // machine-readable key
+  nameEs      String              // Spanish display name
+  nameEn      String              // English display name
+  descEs      String              // Spanish description
+  descEn      String              // English description
+  icon        String              // lucide icon name
+  rarity      AchievementRarity
+  category    AchievementCategory
+  xpBonus     Int                 @default(0)
+  threshold   Int                 // the number needed to unlock (e.g., 10 games completed)
+  createdAt   DateTime            @default(now())
+
+  users UserAchievement[]
+
+  @@index([category])
+  @@index([rarity])
+  @@map("achievements")
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  progress      Int      @default(0) // current progress toward threshold
+  unlockedAt    DateTime?
+  featured      Boolean  @default(false) // shown on profile
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId, unlockedAt])
+  @@map("user_achievements")
+}
+
+// ─── STREAKS ─────────────────────────────────────────────────────────────────
+
+model Streak {
+  id           String   @id @default(cuid())
+  userId       String
+  currentDays  Int      @default(0)
+  longestDays  Int      @default(0)
+  lastActiveAt DateTime @default(now())
+  startedAt    DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId])
+  @@map("streaks")
+}
+
+// ─── SOCIAL ──────────────────────────────────────────────────────────────────
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model FriendRequest {
+  id         String              @id @default(cuid())
+  senderId   String
+  receiverId String
+  status     FriendRequestStatus @default(PENDING)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  sender   User @relation("SentRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+  @@map("friend_requests")
+}
+
+model Friendship {
+  id        String   @id @default(cuid())
+  userAId   String
+  userBId   String
+  createdAt DateTime @default(now())
+
+  userA User @relation("FriendA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("FriendB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@map("friendships")
+}
+
+// ─── ACTIVITY FEED ───────────────────────────────────────────────────────────
+
+enum ActivityType {
+  GAME_STARTED
+  GAME_COMPLETED
+  EPISODE_WATCHED
+  SEASON_COMPLETED
+  MOVIE_WATCHED
+  ACHIEVEMENT_UNLOCKED
+  LEVEL_UP
+  STREAK_MILESTONE
+}
+
+model Activity {
+  id        String       @id @default(cuid())
+  userId    String
+  type      ActivityType
+  mediaType String?      // "game" | "series" | "movie"
+  mediaTitle String?
+  mediaImage String?
+  xpGained  Int          @default(0)
+  metadata  Json?        // flexible extra data (level, achievement key, etc.)
+  createdAt DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("activities")
+}

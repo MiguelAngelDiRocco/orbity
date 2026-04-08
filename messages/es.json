@@ -1,0 +1,105 @@
+{
+  "common": {
+    "appName": "Orbita",
+    "loading": "Cargando...",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "search": "Buscar",
+    "back": "Volver",
+    "next": "Siguiente",
+    "previous": "Anterior",
+    "confirm": "Confirmar",
+    "close": "Cerrar"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "games": "Juegos",
+    "series": "Series",
+    "movies": "Películas",
+    "friends": "Amigos",
+    "rankings": "Rankings",
+    "achievements": "Logros",
+    "profile": "Perfil",
+    "settings": "Configuración"
+  },
+  "auth": {
+    "login": "Iniciar sesión",
+    "register": "Registrarse",
+    "logout": "Cerrar sesión",
+    "email": "Email",
+    "password": "Contraseña",
+    "confirmPassword": "Confirmar contraseña",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "resetPassword": "Restablecer contraseña",
+    "loginWithGoogle": "Continuar con Google",
+    "noAccount": "¿No tenés cuenta?",
+    "hasAccount": "¿Ya tenés cuenta?",
+    "username": "Nombre de usuario"
+  },
+  "dashboard": {
+    "totalXp": "XP Total",
+    "level": "Nivel",
+    "currentStreak": "Racha actual",
+    "hoursPlayed": "Horas jugadas",
+    "episodesWatched": "Episodios vistos",
+    "moviesWatched": "Películas vistas",
+    "friends": "Amigos",
+    "recentActivity": "Actividad reciente",
+    "weeklyProgress": "Progreso semanal",
+    "upcomingAchievements": "Próximos logros"
+  },
+  "media": {
+    "playing": "Jugando",
+    "completed": "Completado",
+    "abandoned": "Abandonado",
+    "backlog": "Backlog",
+    "watched": "Visto",
+    "watching": "Viendo",
+    "rating": "Puntuación",
+    "review": "Reseña",
+    "hours": "horas",
+    "episodes": "episodios",
+    "season": "Temporada",
+    "rewatch": "Rewatch",
+    "addToLibrary": "Agregar a biblioteca",
+    "removeFromLibrary": "Quitar de biblioteca",
+    "markAsCompleted": "Marcar como completado",
+    "startTimer": "Iniciar timer",
+    "stopTimer": "Detener timer"
+  },
+  "social": {
+    "addFriend": "Agregar amigo",
+    "removeFriend": "Eliminar amigo",
+    "pendingRequests": "Solicitudes pendientes",
+    "accept": "Aceptar",
+    "reject": "Rechazar",
+    "compare": "Comparar",
+    "weeklyRanking": "Ranking semanal",
+    "monthlyRanking": "Ranking mensual",
+    "allTimeRanking": "Ranking histórico",
+    "globalRanking": "Ranking global"
+  },
+  "achievements": {
+    "unlocked": "Desbloqueado",
+    "locked": "Bloqueado",
+    "progress": "Progreso",
+    "common": "Común",
+    "rare": "Raro",
+    "epic": "Épico",
+    "legendary": "Legendario"
+  },
+  "xp": {
+    "gained": "+{amount} XP",
+    "levelUp": "¡Subiste al nivel {level}!",
+    "streakBonus": "Bonus de racha: +{percent}%"
+  },
+  "home": {
+    "title": "Orbita",
+    "subtitle": "Registrá tus juegos, series y películas. Ganá XP y competí con amigos.",
+    "games": "Juegos",
+    "series": "Series",
+    "movies": "Películas"
+  }
+}
