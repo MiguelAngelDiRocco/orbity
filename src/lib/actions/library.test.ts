@@ -42,6 +42,10 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
+vi.mock('@/lib/gamification/on-library-action', () => ({
+  onLibraryAdd: vi.fn().mockResolvedValue(null),
+}));
+
 import {
   addGame,
   addSeries,
@@ -68,21 +72,21 @@ describe('addGame', () => {
     mockGameUpsert.mockResolvedValueOnce(entry);
 
     const result = await addGame({ userId: USER_ID, igdbId: 1942, title: 'Witcher 3' });
-    expect(result).toEqual(entry);
+    expect(result).toEqual(expect.objectContaining(entry));
     expect(mockGameUpsert).toHaveBeenCalledOnce();
     const call = mockGameUpsert.mock.calls[0][0] as { create: { status: string } };
     expect(call.create.status).toBe('BACKLOG');
   });
 
   it('upserts game with provided status', async () => {
-    mockGameUpsert.mockResolvedValueOnce({});
+    mockGameUpsert.mockResolvedValueOnce({ id: 'g2' });
     await addGame({ userId: USER_ID, igdbId: 1, title: 'Game', status: 'PLAYING' });
     const call = mockGameUpsert.mock.calls[0][0] as { create: { status: string } };
     expect(call.create.status).toBe('PLAYING');
   });
 
   it('clears deletedAt on upsert', async () => {
-    mockGameUpsert.mockResolvedValueOnce({});
+    mockGameUpsert.mockResolvedValueOnce({ id: 'g3' });
     await addGame({ userId: USER_ID, igdbId: 1, title: 'Game' });
     const call = mockGameUpsert.mock.calls[0][0] as { update: { deletedAt: null } };
     expect(call.update.deletedAt).toBeNull();
@@ -91,7 +95,7 @@ describe('addGame', () => {
 
 describe('addSeries', () => {
   it('upserts series with default BACKLOG status', async () => {
-    mockSeriesUpsert.mockResolvedValueOnce({});
+    mockSeriesUpsert.mockResolvedValueOnce({ id: 's1' });
     await addSeries({ userId: USER_ID, tmdbId: 1396, title: 'Breaking Bad' });
     const call = mockSeriesUpsert.mock.calls[0][0] as { create: { status: string } };
     expect(call.create.status).toBe('BACKLOG');
@@ -100,7 +104,7 @@ describe('addSeries', () => {
 
 describe('addMovie', () => {
   it('upserts movie with default WATCHED status', async () => {
-    mockMovieUpsert.mockResolvedValueOnce({});
+    mockMovieUpsert.mockResolvedValueOnce({ id: 'm1' });
     await addMovie({ userId: USER_ID, tmdbId: 550, title: 'Fight Club' });
     const call = mockMovieUpsert.mock.calls[0][0] as { create: { status: string } };
     expect(call.create.status).toBe('WATCHED');

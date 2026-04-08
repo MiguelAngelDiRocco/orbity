@@ -2,6 +2,7 @@
 
 import { db } from '@/lib/db';
 import type { GameStatus, SeriesStatus, MovieStatus } from '@/generated/prisma/enums';
+import { onLibraryAdd, type GamificationResult } from '@/lib/gamification/on-library-action';
 
 // ─── Add / upsert ─────────────────────────────────────────────────────────────
 
@@ -30,7 +31,7 @@ export type AddMoviePayload = {
 };
 
 export async function addGame(payload: AddGamePayload) {
-  return db.gameEntry.upsert({
+  const entry = await db.gameEntry.upsert({
     where: { userId_igdbId: { userId: payload.userId, igdbId: payload.igdbId } },
     create: {
       userId: payload.userId,
@@ -47,10 +48,12 @@ export async function addGame(payload: AddGamePayload) {
       deletedAt: null,
     },
   });
+  const gamification = await runGamification(payload.userId, 'game', entry.id);
+  return { ...entry, gamification };
 }
 
 export async function addSeries(payload: AddSeriesPayload) {
-  return db.seriesEntry.upsert({
+  const entry = await db.seriesEntry.upsert({
     where: {
       userId_tmdbId_isRewatch: { userId: payload.userId, tmdbId: payload.tmdbId, isRewatch: false },
     },
@@ -69,10 +72,12 @@ export async function addSeries(payload: AddSeriesPayload) {
       deletedAt: null,
     },
   });
+  const gamification = await runGamification(payload.userId, 'tv', entry.id);
+  return { ...entry, gamification };
 }
 
 export async function addMovie(payload: AddMoviePayload) {
-  return db.movieEntry.upsert({
+  const entry = await db.movieEntry.upsert({
     where: {
       userId_tmdbId_isRewatch: { userId: payload.userId, tmdbId: payload.tmdbId, isRewatch: false },
     },
@@ -91,6 +96,23 @@ export async function addMovie(payload: AddMoviePayload) {
       deletedAt: null,
     },
   });
+  const gamification = await runGamification(payload.userId, 'movie', entry.id);
+  return { ...entry, gamification };
+}
+
+// ─── Gamification helper ─────────────────────────────────────────────────────
+
+async function runGamification(
+  userId: string,
+  mediaType: 'game' | 'tv' | 'movie',
+  entryId: string,
+): Promise<GamificationResult | null> {
+  try {
+    return await onLibraryAdd(userId, mediaType, entryId);
+  } catch {
+    // Gamification errors should not break the library action
+    return null;
+  }
 }
 
 // ─── Update ───────────────────────────────────────────────────────────────────
