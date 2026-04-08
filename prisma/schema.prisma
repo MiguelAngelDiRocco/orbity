@@ -117,18 +117,19 @@ enum GameStatus {
 }
 
 model GameEntry {
-  id          String     @id @default(cuid())
-  userId      String
-  igdbId      Int
-  title       String
-  coverUrl    String?
-  status      GameStatus @default(BACKLOG)
-  rating      Int?       // 1-10
-  review      String?    @db.Text
-  totalMinutes Int       @default(0)
-  completedAt DateTime?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id           String     @id @default(cuid())
+  userId       String
+  igdbId       Int
+  title        String
+  coverUrl     String?
+  status       GameStatus @default(BACKLOG)
+  rating       Int?       // 1-10
+  review       String?    @db.Text
+  totalMinutes Int        @default(0)
+  completedAt  DateTime?
+  deletedAt    DateTime?  // soft delete
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   sessions GameSession[]
@@ -163,18 +164,19 @@ enum SeriesStatus {
 }
 
 model SeriesEntry {
-  id          String       @id @default(cuid())
-  userId      String
-  tmdbId      Int
-  title       String
-  posterUrl   String?
-  status      SeriesStatus @default(BACKLOG)
-  rating      Int?         // 1-10
-  review      String?      @db.Text
-  isRewatch   Boolean      @default(false)
-  rewatchCount Int         @default(0)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id           String       @id @default(cuid())
+  userId       String
+  tmdbId       Int
+  title        String
+  posterUrl    String?
+  status       SeriesStatus @default(BACKLOG)
+  rating       Int?         // 1-10
+  review       String?      @db.Text
+  isRewatch    Boolean      @default(false)
+  rewatchCount Int          @default(0)
+  deletedAt    DateTime?    // soft delete
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   episodes EpisodeWatched[]
@@ -201,24 +203,31 @@ model EpisodeWatched {
 
 // ─── MEDIA: MOVIES ───────────────────────────────────────────────────────────
 
+enum MovieStatus {
+  WATCHED
+  WANT_TO_WATCH
+}
+
 model MovieEntry {
-  id           String   @id @default(cuid())
+  id           String      @id @default(cuid())
   userId       String
   tmdbId       Int
   title        String
   posterUrl    String?
-  rating       Int?     // 1-10
-  review       String?  @db.Text
-  isRewatch    Boolean  @default(false)
-  rewatchCount Int      @default(0)
-  watchedAt    DateTime @default(now())
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  status       MovieStatus @default(WATCHED)
+  rating       Int?        // 1-10
+  review       String?     @db.Text
+  isRewatch    Boolean     @default(false)
+  rewatchCount Int         @default(0)
+  watchedAt    DateTime    @default(now())
+  deletedAt    DateTime?   // soft delete
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, tmdbId, isRewatch])
-  @@index([userId])
+  @@index([userId, status])
   @@map("movie_entries")
 }
 
