@@ -160,33 +160,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
       {/* ── STEAM CONNECTED ─────────────────────────────────────────────── */}
       {steamProfile ? (
         <>
-          {/* ── SECTION 2: Most played carousel ─────────────────────────── */}
-          {topCarouselEntries.length > 0 && (
-            <section>
-              <div className="mb-4 flex items-baseline justify-between gap-4">
-                <h2 className="font-display text-xl font-600 tracking-tight">Más jugados</h2>
-                {steamStats && (
-                  <span className="font-mono text-xs text-muted-foreground shrink-0">
-                    {steamStats.totalHours.toLocaleString('es-AR')}h en{' '}
-                    {steamStats.totalGames.toLocaleString('es-AR')} juegos
-                  </span>
-                )}
-              </div>
-              <GameCarousel entries={topCarouselEntries} size="large" nowMs={nowMs} />
-            </section>
-          )}
-
-          {/* ── SECTION 3: Recently played carousel ──────────────────────── */}
-          {recentCarouselEntries.length > 0 && (
-            <section>
-              <h2 className="mb-4 font-display text-xl font-600 tracking-tight">
-                Jugado recientemente
-              </h2>
-              <GameCarousel entries={recentCarouselEntries} size="medium" nowMs={nowMs} />
-            </section>
-          )}
-
-          {/* ── SECTION 4: Steam stats row ──────────────────────────────── */}
+          {/* ── SECTION 2: Steam stats row ──────────────────────────────── */}
           {steamStats && (
             <section>
               <div className="grid gap-4 sm:grid-cols-3">
@@ -250,6 +224,32 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
                   <span className="text-sm text-muted-foreground">por juego</span>
                 </div>
               </div>
+            </section>
+          )}
+
+          {/* ── SECTION 3: Recently played carousel ──────────────────────── */}
+          {recentCarouselEntries.length > 0 && (
+            <section>
+              <h2 className="mb-4 font-display text-xl font-600 tracking-tight">
+                Jugado recientemente
+              </h2>
+              <GameCarousel entries={recentCarouselEntries} size="medium" nowMs={nowMs} />
+            </section>
+          )}
+
+          {/* ── SECTION 4: Most played carousel ─────────────────────────── */}
+          {topCarouselEntries.length > 0 && (
+            <section>
+              <div className="mb-4 flex items-baseline justify-between gap-4">
+                <h2 className="font-display text-xl font-600 tracking-tight">Más jugados</h2>
+                {steamStats && (
+                  <span className="font-mono text-xs text-muted-foreground shrink-0">
+                    {steamStats.totalHours.toLocaleString('es-AR')}h en{' '}
+                    {steamStats.totalGames.toLocaleString('es-AR')} juegos
+                  </span>
+                )}
+              </div>
+              <GameCarousel entries={topCarouselEntries} size="large" nowMs={nowMs} />
             </section>
           )}
         </>
