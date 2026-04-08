@@ -66,21 +66,40 @@ export async function connectSteam(
   try {
     const input = steamIdOrVanityUrl.trim();
 
+    console.log('[steam] connectSteam input:', input);
+
     let steamId: string | null = null;
 
     if (isSteamId64(input)) {
+      // Raw 17-digit SteamID64
       steamId = input;
+      console.log('[steam] detected raw SteamID64:', steamId);
     } else {
-      // Strip full profile URLs down to the vanity name
-      const vanity = input.replace(/^https?:\/\/steamcommunity\.com\/id\//i, '').replace(/\/$/, '');
-      steamId = await resolveVanityUrl(vanity);
+      // /profiles/STEAMID64/ URL → extract the numeric ID directly
+      const profilesMatch = input.match(/steamcommunity\.com\/profiles\/(\d{17})\/?/i);
+      if (profilesMatch) {
+        steamId = profilesMatch[1];
+        console.log('[steam] extracted SteamID64 from /profiles/ URL:', steamId);
+      } else {
+        // /id/vanityname/ URL → strip to vanity name and resolve
+        const vanity = input
+          .replace(/^https?:\/\/steamcommunity\.com\/id\//i, '')
+          .replace(/\/$/, '');
+        console.log('[steam] resolving vanity URL:', vanity);
+        steamId = await resolveVanityUrl(vanity);
+        console.log('[steam] resolveVanityUrl result:', steamId);
+      }
     }
 
     if (!steamId) {
+      console.log('[steam] steamId could not be resolved, returning error');
       return { success: false, error: 'No se encontró el perfil de Steam.' };
     }
 
+    console.log('[steam] STEAM_API_KEY set:', !!process.env.STEAM_API_KEY);
+    console.log('[steam] calling getPlayerSummary for:', steamId);
     const summary = await getPlayerSummary(steamId);
+    console.log('[steam] getPlayerSummary result:', summary);
     if (!summary) {
       return { success: false, error: 'No se pudo obtener el perfil de Steam.' };
     }

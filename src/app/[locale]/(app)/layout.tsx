@@ -31,14 +31,14 @@ export default async function AppLayout({
   };
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex h-screen overflow-hidden bg-background">
       {/* Desktop sidebar */}
       <Sidebar user={user} />
 
       {/* Main content area */}
-      <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
+      <div className="flex min-h-screen flex-1 flex-col lg:pl-64 min-w-0 max-w-full">
         <Header user={user} userId={user.id ?? ''} pendingRequestCount={pendingCount} />
-        <main className="flex-1 overflow-y-auto pb-16 lg:pb-0">{children}</main>
+        <main className="flex-1 overflow-x-hidden overflow-y-auto pb-16 lg:pb-0">{children}</main>
       </div>
 
       {/* Mobile bottom navigation */}

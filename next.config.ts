@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: 'image.tmdb.org' },
       { protocol: 'https', hostname: 'images.igdb.com' },
+      { protocol: 'https', hostname: 'avatars.steamstatic.com' },
+      { protocol: 'https', hostname: 'cdn.cloudflare.steamstatic.com' },
+      { protocol: 'https', hostname: 'shared.cloudflare.steamstatic.com' },
+      { protocol: 'https', hostname: 'cdn.akamai.steamstatic.com' },
     ],
   },
 };
