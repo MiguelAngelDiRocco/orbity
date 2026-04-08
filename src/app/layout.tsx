@@ -1,23 +1,32 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Syne, DM_Sans, DM_Mono } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
 import { Providers } from '@/components/providers';
 import './globals.css';
 
-const inter = Inter({
-  variable: '--font-inter',
+const syne = Syne({
+  variable: '--font-syne',
   subsets: ['latin'],
+  weight: ['600', '700', '800'],
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: '--font-jetbrains-mono',
+const dmSans = DM_Sans({
+  variable: '--font-dm-sans',
   subsets: ['latin'],
+  weight: ['400', '500'],
+  display: 'swap',
+});
+
+const dmMono = DM_Mono({
+  variable: '--font-dm-mono',
+  subsets: ['latin'],
+  weight: ['400', '500'],
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'Orbita - Multimedia Tracking',
+  title: 'Orbita — Tu ocio, cuantificado',
   description:
     'Track your games, series and movies. Earn XP, unlock achievements and compete with friends.',
 };
@@ -31,9 +40,9 @@ export default function RootLayout({
     <html
       lang="es"
       suppressHydrationWarning
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${syne.variable} ${dmSans.variable} ${dmMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">
+      <body className="min-h-full flex flex-col font-body">
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           <Providers>{children}</Providers>
         </ThemeProvider>

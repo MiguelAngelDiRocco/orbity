@@ -1,24 +1,22 @@
 import { type LucideIcon } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
 
 type StatCardProps = {
   icon: LucideIcon;
   label: string;
   value: string | number;
+  accent?: boolean;
 };
 
-export function StatCard({ icon: Icon, label, value }: StatCardProps) {
+export function StatCard({ icon: Icon, label, value, accent }: StatCardProps) {
   return (
-    <Card>
-      <CardContent className="flex items-center gap-3 p-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-          <Icon className="h-5 w-5 text-primary" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-2xl font-bold tabular-nums">{value}</p>
-          <p className="truncate text-xs text-muted-foreground">{label}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <div
+      className={`flex flex-col gap-1 rounded-lg border p-4 ${accent ? 'border-l-2 border-l-primary border-border' : 'border-border'} bg-card`}
+    >
+      <div className="flex items-center gap-2">
+        <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+        <span className="text-xs text-muted-foreground">{label}</span>
+      </div>
+      <p className="font-mono text-2xl font-medium tabular-nums">{value}</p>
+    </div>
   );
 }

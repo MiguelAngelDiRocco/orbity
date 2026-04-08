@@ -70,10 +70,10 @@ export function ActivityCard({
   }
 
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-border/50 p-3">
-      <Avatar className="h-8 w-8 shrink-0">
+    <div className="flex items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-card">
+      <Avatar className="h-7 w-7 shrink-0">
         <AvatarImage src={user.image ?? undefined} />
-        <AvatarFallback className="bg-primary/20 text-xs font-semibold text-primary">
+        <AvatarFallback className="bg-secondary text-[10px] font-medium">
           {displayName[0].toUpperCase()}
         </AvatarFallback>
       </Avatar>
@@ -91,18 +91,20 @@ export function ActivityCard({
         )}
         <div className="mt-1 flex items-center gap-3 text-[11px] text-muted-foreground">
           <span>{timeAgo(createdAt)}</span>
-          {xpGained > 0 && <span className="font-mono text-primary">+{xpGained} XP</span>}
+          {xpGained > 0 && (
+            <span className="font-mono font-medium text-primary">+{xpGained} XP</span>
+          )}
         </div>
       </div>
 
       {mediaImage && (
-        <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded bg-muted">
+        <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded bg-muted/50">
           <Image
             src={mediaImage}
             alt={mediaTitle ?? ''}
             fill
             className="object-cover"
-            sizes="40px"
+            sizes="36px"
           />
         </div>
       )}

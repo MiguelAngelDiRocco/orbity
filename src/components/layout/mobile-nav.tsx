@@ -22,7 +22,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-50 flex h-16 items-center border-t border-border/50 bg-card/80 backdrop-blur-sm lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 flex h-14 items-center border-t border-border bg-card lg:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       {items.map(({ href, icon: Icon, label }) => {
@@ -32,12 +32,12 @@ export function MobileNav() {
             key={href}
             href={href}
             className={cn(
-              'flex flex-1 flex-col items-center justify-center gap-1 py-2 text-[10px] font-medium transition-colors',
-              isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+              'flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-medium transition-colors',
+              isActive ? 'text-primary' : 'text-muted-foreground',
             )}
             aria-current={isActive ? 'page' : undefined}
           >
-            <Icon className="h-5 w-5" />
+            <Icon className="h-4.5 w-4.5" />
             {label}
           </Link>
         );
