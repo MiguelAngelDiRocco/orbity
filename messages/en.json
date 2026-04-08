@@ -11,7 +11,12 @@
     "next": "Next",
     "previous": "Previous",
     "confirm": "Confirm",
-    "close": "Close"
+    "close": "Close",
+    "comingSoon": "Coming in Phase {phase}",
+    "days": "{count} days",
+    "hours": "{count} hours",
+    "streak": "Streak",
+    "or": "or"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -22,21 +27,71 @@
     "rankings": "Rankings",
     "achievements": "Achievements",
     "profile": "Profile",
-    "settings": "Settings"
+    "settings": "Settings",
+    "logout": "Log out"
   },
   "auth": {
     "login": "Log in",
+    "loginTitle": "Welcome back",
+    "loginSubtitle": "Sign in to your account to continue",
     "register": "Sign up",
+    "registerTitle": "Create account",
+    "registerSubtitle": "Start tracking your favorite content",
     "logout": "Log out",
     "email": "Email",
     "password": "Password",
     "confirmPassword": "Confirm password",
     "forgotPassword": "Forgot your password?",
+    "forgotPasswordTitle": "Reset password",
+    "forgotPasswordSubtitle": "We'll send instructions to your email",
+    "forgotPasswordSuccess": "If an account with that email exists, we sent you the instructions.",
     "resetPassword": "Reset password",
     "loginWithGoogle": "Continue with Google",
     "noAccount": "Don't have an account?",
     "hasAccount": "Already have an account?",
-    "username": "Username"
+    "username": "Username",
+    "usernamePlaceholder": "e.g. miguel_99",
+    "usernameChecking": "Checking...",
+    "usernameAvailable": "Available",
+    "usernameTaken": "Not available",
+    "passwordPlaceholder": "At least 8 characters with 1 number",
+    "sendInstructions": "Send instructions",
+    "errors": {
+      "invalidCredentials": "Incorrect email or password",
+      "emailTaken": "An account with this email already exists",
+      "usernameTaken": "This username is not available",
+      "generic": "An error occurred. Please try again."
+    }
+  },
+  "profile": {
+    "editProfile": "Edit profile",
+    "level": "Level {level}",
+    "xpProgress": "{current} / {needed} XP",
+    "bio": "Bio",
+    "bioPlaceholder": "Tell us something about yourself...",
+    "noBio": "No bio yet.",
+    "statsTitle": "Stats",
+    "streak": "Streak",
+    "gamesCompleted": "Games completed",
+    "seriesFinished": "Series finished",
+    "moviesWatched": "Movies watched",
+    "achievementsTitle": "Featured achievements",
+    "achievementsEmpty": "No achievements unlocked yet.",
+    "isPrivate": "This profile is private.",
+    "isFriendsOnly": "This profile is only visible to friends.",
+    "addFriend": "Add friend",
+    "editTitle": "Edit profile",
+    "editUsername": "Username",
+    "editBio": "Bio",
+    "editAvatarUrl": "Avatar URL",
+    "editAvatarUrlPlaceholder": "https://...",
+    "editPrivacy": "Privacy",
+    "editSaved": "Profile updated",
+    "privacy": {
+      "PUBLIC": "Public",
+      "FRIENDS_ONLY": "Friends only",
+      "PRIVATE": "Private"
+    }
   },
   "dashboard": {
     "totalXp": "Total XP",
@@ -97,9 +152,22 @@
   },
   "home": {
     "title": "Orbita",
-    "subtitle": "Track your games, series and movies. Earn XP and compete with friends.",
-    "games": "Games",
+    "tagline": "Your multimedia world,\ngamified",
+    "subtitle": "Track games, series and movies. Earn XP, unlock achievements and compete in private rankings with your friends.",
+    "cta": "Get started free",
+    "ctaLogin": "I already have an account",
+    "featuresTitle": "Everything in one place",
+    "featuresSubtitle": "Three types of content, one gamified experience",
+    "games": "Video games",
+    "gamesDesc": "Real-time timer, game states, total hours and more.",
     "series": "Series",
-    "movies": "Movies"
+    "seriesDesc": "Episode-by-episode tracking, full seasons and rewatches.",
+    "movies": "Movies",
+    "moviesDesc": "Log every screening, rate and keep your history.",
+    "xpTitle": "Earn XP for everything",
+    "xpSubtitle": "Every hour played, episode watched or movie completed earns points. Keep your daily streak to multiply gains.",
+    "socialTitle": "Compete with your friends",
+    "socialSubtitle": "Private weekly, monthly and all-time rankings. Compare stats 1v1 and follow your group's activity.",
+    "footerRights": "All rights reserved."
   }
 }

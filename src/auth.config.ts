@@ -36,7 +36,7 @@ export const authConfig = {
       const strippedPath = pathname.replace(/^\/(es|en)/, '') || '/';
 
       const publicPages = ['/', '/login', '/register', '/forgot-password'];
-      const isPublicPage = publicPages.includes(strippedPath);
+      const isPublicPage = publicPages.includes(strippedPath) || strippedPath.startsWith('/u/');
 
       if (!isPublicPage && !isLoggedIn) {
         return false; // Redirects to signIn page

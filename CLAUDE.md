@@ -23,35 +23,77 @@ Gamified multimedia tracking app — games, series, movies with XP, achievements
 ```
 src/
 ├── app/
-│   ├── [locale]/           # i18n pages (es/en)
-│   │   ├── layout.tsx      # NextIntlClientProvider
-│   │   └── page.tsx        # Home
-│   ├── api/auth/[...nextauth]/  # Auth.js route handler
-│   ├── globals.css         # Theme tokens (HSL custom properties)
-│   └── layout.tsx          # Root: fonts, ThemeProvider
-├── auth.ts                 # Full NextAuth config (server-side, uses Prisma)
-├── auth.config.ts          # Edge-safe auth config (used by middleware)
-├── middleware.ts            # Auth + i18n middleware (Edge Runtime)
+│   ├── [locale]/                     # i18n pages (es/en)
+│   │   ├── (auth)/                   # Auth pages (no sidebar)
+│   │   │   ├── layout.tsx            # Glassmorphism card layout
+│   │   │   ├── login/page.tsx
+│   │   │   ├── register/page.tsx
+│   │   │   └── forgot-password/page.tsx
+│   │   ├── (app)/                    # Authenticated app pages
+│   │   │   ├── layout.tsx            # Auth check + Sidebar + Header + MobileNav
+│   │   │   ├── dashboard/page.tsx
+│   │   │   ├── games/page.tsx
+│   │   │   ├── series/page.tsx
+│   │   │   ├── movies/page.tsx
+│   │   │   ├── achievements/page.tsx
+│   │   │   ├── friends/page.tsx
+│   │   │   ├── profile/page.tsx      # Own profile
+│   │   │   ├── profile/edit/page.tsx # Edit profile form
+│   │   │   └── u/[username]/page.tsx # Public profile (authenticated only in Phase 2)
+│   │   ├── layout.tsx                # NextIntlClientProvider
+│   │   └── page.tsx                  # Landing page (hero, features, CTAs)
+│   ├── api/auth/[...nextauth]/       # Auth.js route handler
+│   ├── globals.css                   # Theme tokens (HSL custom properties)
+│   └── layout.tsx                    # Root: fonts, ThemeProvider, Providers
+├── auth.ts                           # Full NextAuth config (server-side, uses Prisma)
+├── auth.config.ts                    # Edge-safe auth config (used by middleware)
+├── middleware.ts                     # Auth + i18n middleware (Edge Runtime)
 ├── components/
-│   └── ui/                 # shadcn/ui components (button, card, badge, etc.)
+│   ├── common/
+│   │   ├── theme-toggle.tsx
+│   │   ├── language-toggle.tsx
+│   │   └── user-menu.tsx             # Avatar dropdown (profile/settings/logout)
+│   ├── layout/
+│   │   ├── sidebar.tsx               # Desktop fixed sidebar with XP bar
+│   │   ├── header.tsx                # Sticky header (search, notifications, UserMenu)
+│   │   └── mobile-nav.tsx            # Bottom mobile navigation
+│   ├── profile/
+│   │   ├── stat-card.tsx             # Icon + value + label card
+│   │   ├── level-progress.tsx        # XP progress bar with level labels
+│   │   └── profile-edit-form.tsx     # Client form for profile editing
+│   ├── providers.tsx                 # SessionProvider + QueryClientProvider
+│   └── ui/                          # shadcn/ui components
 ├── generated/
-│   └── prisma/             # Generated Prisma client (gitignored, run db:generate)
+│   └── prisma/                       # Generated Prisma client (gitignored)
+├── hooks/
+│   └── use-debounce.ts               # 300ms debounce hook
 ├── i18n/
-│   ├── navigation.ts       # Typed Link, redirect, useRouter
-│   ├── request.ts          # Server-side locale resolution
-│   └── routing.ts          # Locale list and default
+│   ├── navigation.ts
+│   ├── request.ts
+│   └── routing.ts
 ├── lib/
-│   ├── db.ts               # Prisma client singleton
-│   ├── utils.ts            # cn() helper
-│   └── xp.ts               # XP formulas, level calculation, streak bonus
+│   ├── actions/
+│   │   ├── auth.ts                   # registerUser, loginUser, logoutUser, checkUsernameAvailable
+│   │   └── profile.ts                # updateProfile
+│   ├── validations/
+│   │   ├── auth.ts                   # loginSchema, registerSchema, forgotPasswordSchema
+│   │   └── profile.ts                # updateProfileSchema
+│   ├── db.ts                         # Prisma client singleton (PrismaPg adapter)
+│   ├── utils.ts                      # cn() helper
+│   └── xp.ts                         # XP formulas, level calculation, streak bonus
 ├── types/
-│   └── next-auth.d.ts      # Extended Session/JWT types (username, level, totalXp)
+│   └── next-auth.d.ts                # Extended Session/JWT (username, level, totalXp)
+e2e/
+├── global-setup.ts                   # Schema push to test DB + clean users
+├── global-teardown.ts                # Clean test users
+└── auth.spec.ts                      # 3 flows: register, invalid login, login→logout
 messages/
-├── es.json                 # Spanish translations
-└── en.json                 # English translations
+├── es.json                           # Spanish translations
+└── en.json                           # English translations
 prisma/
-├── schema.prisma           # Full DB schema
-└── seed.ts                 # 55 achievement seeds
+├── schema.prisma                     # Full DB schema
+└── seed.ts                           # 55 achievement seeds
+playwright.config.ts                  # Playwright E2E config (webServer, globalSetup)
 ```
 
 ## Commands
@@ -98,8 +140,19 @@ npm run db:studio    # Open Prisma Studio
 ## Current State
 
 - **Phase 1: COMPLETE** — project setup, full Prisma schema, 55 achievement seeds, Auth.js skeleton, i18n, theme, DX tooling
-- **Phase 2: NEXT** — auth pages (login/register), user profiles, layout with sidebar + mobile nav
+- **Phase 2: COMPLETE** — auth pages (login/register/forgot-password), app shell (sidebar/header/mobile-nav), profile pages (own/edit/public), landing page, Playwright E2E config, 41 unit tests passing, build clean
 - Phases 3-7: TMDB/IGDB integration, tracking, gamification, social, deploy
+
+## Key Technical Notes
+
+- **Zod v4**: uses `error.issues` (not `error.errors`) in `safeParse` results
+- **Prisma v7 + PrismaPg**: `PrismaClient` requires `{ adapter }` constructor arg; PrismaAdapter needs `db as any` cast (Prisma v7 generates its own client type, not `@prisma/client`)
+- **Auth split**: `auth.config.ts` = Edge-safe (no Node modules); `auth.ts` = server-only with PrismaAdapter
+- **Session Pooler**: Supabase connection via pooler host:5432 (not direct host); works for both app and `prisma db push`
+- **Streaks**: `User.streaks` is an array (`Streak[]`) — always query with `take: 1, orderBy: { createdAt: 'desc' }`
+- **Profile vs User**: `level` and `totalXp` live on the `Profile` model, not on `User`; session enriches JWT from Profile
+- **React Compiler + react-hook-form**: produces `react-hooks/incompatible-library` lint warnings (expected, not errors)
+- **vi.hoisted()**: required for Vitest mocks that reference each other at module level
 
 ## Related Files
 

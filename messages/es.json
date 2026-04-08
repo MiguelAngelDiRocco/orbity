@@ -11,7 +11,12 @@
     "next": "Siguiente",
     "previous": "Anterior",
     "confirm": "Confirmar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "comingSoon": "Próximamente en Fase {phase}",
+    "days": "{count} días",
+    "hours": "{count} horas",
+    "streak": "Racha",
+    "or": "o"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -22,21 +27,71 @@
     "rankings": "Rankings",
     "achievements": "Logros",
     "profile": "Perfil",
-    "settings": "Configuración"
+    "settings": "Configuración",
+    "logout": "Cerrar sesión"
   },
   "auth": {
     "login": "Iniciar sesión",
+    "loginTitle": "Bienvenido de nuevo",
+    "loginSubtitle": "Ingresá a tu cuenta para continuar",
     "register": "Registrarse",
+    "registerTitle": "Crear cuenta",
+    "registerSubtitle": "Empezá a rastrear tu contenido favorito",
     "logout": "Cerrar sesión",
     "email": "Email",
     "password": "Contraseña",
     "confirmPassword": "Confirmar contraseña",
     "forgotPassword": "¿Olvidaste tu contraseña?",
+    "forgotPasswordTitle": "Recuperar contraseña",
+    "forgotPasswordSubtitle": "Te mandamos instrucciones a tu email",
+    "forgotPasswordSuccess": "Si existe una cuenta con ese email, te enviamos las instrucciones.",
     "resetPassword": "Restablecer contraseña",
     "loginWithGoogle": "Continuar con Google",
     "noAccount": "¿No tenés cuenta?",
     "hasAccount": "¿Ya tenés cuenta?",
-    "username": "Nombre de usuario"
+    "username": "Nombre de usuario",
+    "usernamePlaceholder": "ej: miguel_99",
+    "usernameChecking": "Verificando...",
+    "usernameAvailable": "Disponible",
+    "usernameTaken": "No disponible",
+    "passwordPlaceholder": "Mínimo 8 caracteres con al menos 1 número",
+    "sendInstructions": "Enviar instrucciones",
+    "errors": {
+      "invalidCredentials": "Email o contraseña incorrectos",
+      "emailTaken": "Ya existe una cuenta con este email",
+      "usernameTaken": "Este nombre de usuario no está disponible",
+      "generic": "Ocurrió un error. Intentá de nuevo."
+    }
+  },
+  "profile": {
+    "editProfile": "Editar perfil",
+    "level": "Nivel {level}",
+    "xpProgress": "{current} / {needed} XP",
+    "bio": "Bio",
+    "bioPlaceholder": "Contá algo sobre vos...",
+    "noBio": "Sin bio todavía.",
+    "statsTitle": "Estadísticas",
+    "streak": "Racha",
+    "gamesCompleted": "Juegos completados",
+    "seriesFinished": "Series terminadas",
+    "moviesWatched": "Películas vistas",
+    "achievementsTitle": "Logros destacados",
+    "achievementsEmpty": "Todavía no desbloqueaste logros.",
+    "isPrivate": "Este perfil es privado.",
+    "isFriendsOnly": "Este perfil solo es visible para amigos.",
+    "addFriend": "Agregar amigo",
+    "editTitle": "Editar perfil",
+    "editUsername": "Nombre de usuario",
+    "editBio": "Bio",
+    "editAvatarUrl": "URL del avatar",
+    "editAvatarUrlPlaceholder": "https://...",
+    "editPrivacy": "Privacidad",
+    "editSaved": "Perfil actualizado",
+    "privacy": {
+      "PUBLIC": "Público",
+      "FRIENDS_ONLY": "Solo amigos",
+      "PRIVATE": "Privado"
+    }
   },
   "dashboard": {
     "totalXp": "XP Total",
@@ -97,9 +152,22 @@
   },
   "home": {
     "title": "Orbita",
-    "subtitle": "Registrá tus juegos, series y películas. Ganá XP y competí con amigos.",
-    "games": "Juegos",
+    "tagline": "Tu mundo multimedia,\ngamificado",
+    "subtitle": "Registrá juegos, series y películas. Ganá XP, desbloqueá logros y competí en rankings privados con tus amigos.",
+    "cta": "Empezar gratis",
+    "ctaLogin": "Ya tengo cuenta",
+    "featuresTitle": "Todo en un solo lugar",
+    "featuresSubtitle": "Tres tipos de contenido, una sola experiencia gamificada",
+    "games": "Videojuegos",
+    "gamesDesc": "Timer en tiempo real, estados de juego, horas totales y más.",
     "series": "Series",
-    "movies": "Películas"
+    "seriesDesc": "Tracking por episodio, temporadas completas y rewatches.",
+    "movies": "Películas",
+    "moviesDesc": "Registrá cada función, puntuá y llevá tu historial.",
+    "xpTitle": "Ganá XP por todo",
+    "xpSubtitle": "Cada hora jugada, episodio visto o película completada suma puntos. Mantené tu racha diaria para multiplicar ganancias.",
+    "socialTitle": "Competí con tus amigos",
+    "socialSubtitle": "Rankings privados semanales, mensuales e históricos. Comparás estadísticas 1vs1 y seguís la actividad de tu grupo.",
+    "footerRights": "Todos los derechos reservados."
   }
 }

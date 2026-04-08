@@ -1,4 +1,3 @@
-import { NextRequest, NextResponse } from 'next/server';
 import createIntlMiddleware from 'next-intl/middleware';
 import NextAuth from 'next-auth';
 import { routing } from './i18n/routing';

@@ -1,0 +1,45 @@
+import { redirect } from 'next/navigation';
+import { auth } from '@/auth';
+import { Sidebar } from '@/components/layout/sidebar';
+import { MobileNav } from '@/components/layout/mobile-nav';
+import { Header } from '@/components/layout/header';
+
+export default async function AppLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const session = await auth();
+
+  if (!session?.user) {
+    redirect(`/${locale}/login`);
+  }
+
+  const user = {
+    id: session.user.id,
+    name: session.user.name ?? null,
+    username: session.user.username ?? null,
+    image: session.user.image ?? null,
+    level: session.user.level ?? 1,
+    totalXp: session.user.totalXp ?? 0,
+  };
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      {/* Desktop sidebar */}
+      <Sidebar user={user} />
+
+      {/* Main content area */}
+      <div className="flex min-h-screen flex-1 flex-col lg:pl-64">
+        <Header user={user} />
+        <main className="flex-1 overflow-y-auto pb-16 lg:pb-0">{children}</main>
+      </div>
+
+      {/* Mobile bottom navigation */}
+      <MobileNav />
+    </div>
+  );
+}

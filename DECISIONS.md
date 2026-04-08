@@ -55,3 +55,21 @@ This file documents key architectural and product decisions made during developm
 **Date:** 2026-04-08
 **Decision:** Keep the project as a single-package Next.js app instead of a monorepo (Turborepo/Nx).
 **Reason:** The project is a single Next.js frontend with API routes — a monorepo adds tooling complexity (workspaces, shared configs, cross-package builds) with no benefit. If a separate backend (FastAPI) or mobile app appears later, we can migrate to Turborepo at that point.
+
+## D010 - Auth: split config for Edge compatibility
+
+**Date:** 2026-04-08
+**Decision:** Split auth into `auth.config.ts` (Edge-safe, no Prisma/bcrypt) used by middleware, and `auth.ts` (full, with PrismaAdapter) used by API routes and server actions.
+**Reason:** Next.js middleware runs on the Edge Runtime, which cannot import Node.js-only modules (bcrypt, pg). Splitting avoids the incompatibility while keeping the full Prisma session in server contexts.
+
+## D011 - Public profiles require authentication (Phase 2)
+
+**Date:** 2026-04-08
+**Decision:** `/u/[username]` is inside the `(app)` route group and requires authentication in Phase 2.
+**Reason:** The app is social — profiles make sense in context. Truly public profiles (no login needed) will be addressed in Phase 6 when friend/social features are implemented.
+
+## D012 - E2E tests use DATABASE_URL_TEST via webServer.env override
+
+**Date:** 2026-04-08
+**Decision:** Playwright's `webServer.env` overrides `DATABASE_URL` with `DATABASE_URL_TEST` so the dev server targets the test database during E2E runs.
+**Reason:** Keeps production and test data fully isolated. `globalSetup` pushes the schema to the test DB and cleans users before each run. `globalTeardown` cleans up after.
