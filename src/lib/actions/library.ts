@@ -1,7 +1,7 @@
 'use server';
 
 import { db } from '@/lib/db';
-import type { GameStatus, SeriesStatus, MovieStatus } from '@/generated/prisma';
+import type { GameStatus, SeriesStatus, MovieStatus } from '@/generated/prisma/enums';
 
 // ─── Add / upsert ─────────────────────────────────────────────────────────────
 
