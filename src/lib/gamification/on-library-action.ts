@@ -6,6 +6,7 @@
 import { awardXp, type AwardXpResult } from './events';
 import { updateStreak, type StreakResult } from './streaks';
 import { checkAchievements, type AchievementUnlock } from './achievements';
+import { logActivity } from '@/lib/actions/feed';
 import type { XpSource } from '@/generated/prisma/enums';
 
 export type GamificationResult = {
@@ -36,10 +37,18 @@ const TRIGGER_MAP: Record<string, string[]> = {
  * Run gamification side-effects after adding media to library.
  * Safe to call — catches errors so the main action isn't affected.
  */
+const ACTIVITY_TYPE_MAP: Record<string, 'GAME_STARTED' | 'MOVIE_WATCHED' | 'EPISODE_WATCHED'> = {
+  game: 'GAME_STARTED',
+  tv: 'EPISODE_WATCHED',
+  movie: 'MOVIE_WATCHED',
+};
+
 export async function onLibraryAdd(
   userId: string,
   mediaType: 'game' | 'tv' | 'movie',
   entryId: string,
+  title?: string,
+  image?: string | null,
 ): Promise<GamificationResult> {
   const source = SOURCE_MAP[mediaType];
   const xpAmount = XP_MAP[mediaType];
@@ -64,6 +73,29 @@ export async function onLibraryAdd(
   if (streak.currentDays > 1) {
     const streakAch = await checkAchievements(userId, ['STREAK']);
     achievements.push(...streakAch);
+  }
+
+  // 6. Log activity for the feed
+  await logActivity(userId, ACTIVITY_TYPE_MAP[mediaType], {
+    mediaType,
+    mediaTitle: title,
+    mediaImage: image,
+    xpGained: xp.xpGained,
+  });
+
+  // Log achievement unlocks
+  for (const ach of achievements) {
+    await logActivity(userId, 'ACHIEVEMENT_UNLOCKED', {
+      xpGained: ach.xpBonus,
+      metadata: { achievementKey: ach.key, achievementName: ach.nameEs },
+    });
+  }
+
+  // Log level up
+  if (xp.leveledUp) {
+    await logActivity(userId, 'LEVEL_UP', {
+      metadata: { newLevel: xp.newLevel },
+    });
   }
 
   return { xp, streak, achievements };

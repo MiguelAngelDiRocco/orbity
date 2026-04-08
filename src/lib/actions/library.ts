@@ -48,7 +48,13 @@ export async function addGame(payload: AddGamePayload) {
       deletedAt: null,
     },
   });
-  const gamification = await runGamification(payload.userId, 'game', entry.id);
+  const gamification = await runGamification(
+    payload.userId,
+    'game',
+    entry.id,
+    payload.title,
+    payload.coverUrl,
+  );
   return { ...entry, gamification };
 }
 
@@ -72,7 +78,13 @@ export async function addSeries(payload: AddSeriesPayload) {
       deletedAt: null,
     },
   });
-  const gamification = await runGamification(payload.userId, 'tv', entry.id);
+  const gamification = await runGamification(
+    payload.userId,
+    'tv',
+    entry.id,
+    payload.title,
+    payload.posterUrl,
+  );
   return { ...entry, gamification };
 }
 
@@ -96,7 +108,13 @@ export async function addMovie(payload: AddMoviePayload) {
       deletedAt: null,
     },
   });
-  const gamification = await runGamification(payload.userId, 'movie', entry.id);
+  const gamification = await runGamification(
+    payload.userId,
+    'movie',
+    entry.id,
+    payload.title,
+    payload.posterUrl,
+  );
   return { ...entry, gamification };
 }
 
@@ -106,9 +124,11 @@ async function runGamification(
   userId: string,
   mediaType: 'game' | 'tv' | 'movie',
   entryId: string,
+  title?: string,
+  image?: string | null,
 ): Promise<GamificationResult | null> {
   try {
-    return await onLibraryAdd(userId, mediaType, entryId);
+    return await onLibraryAdd(userId, mediaType, entryId, title, image);
   } catch {
     // Gamification errors should not break the library action
     return null;
