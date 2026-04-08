@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
-import { LayoutDashboard, Gamepad2, Tv, Film, Trophy, Users, Orbit } from 'lucide-react';
+import { LayoutDashboard, Gamepad2, Tv, Film, Trophy, Users, BarChart3, Orbit } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Progress } from '@/components/ui/progress';
 import { UserMenu } from '@/components/common/user-menu';
@@ -31,6 +31,7 @@ export function Sidebar({ user }: SidebarProps) {
     { href: `/${locale}/series`, icon: Tv, label: t('series') },
     { href: `/${locale}/movies`, icon: Film, label: t('movies') },
     { href: `/${locale}/achievements`, icon: Trophy, label: t('achievements') },
+    { href: `/${locale}/leaderboard`, icon: BarChart3, label: t('rankings') },
     { href: `/${locale}/friends`, icon: Users, label: t('friends') },
   ];
 
