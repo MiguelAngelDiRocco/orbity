@@ -121,7 +121,7 @@ export function GenreDropdown({ activeFilter, selectedGenreId, onGenreSelect }: 
     }
     // 'all'
     return ALL_GENRES.map((g) => {
-      const primaryId = g.id.tv ?? g.id.movie!;
+      const primaryId = g.id.movie ?? g.id.tv!;
       return {
         displayId: primaryId,
         label: g.name,

@@ -140,6 +140,19 @@ export async function getLolRanked(summonerId: string): Promise<LolRankedEntry |
   return entries.find((e) => e.queueType === 'RANKED_SOLO_5x5') ?? null;
 }
 
+export async function getLolRankedAll(
+  summonerId: string,
+): Promise<{ solo: LolRankedEntry | null; flex: LolRankedEntry | null }> {
+  const entries = await riotFetch<LolRankedEntry[]>(
+    LA1,
+    `/lol/league/v4/entries/by-summoner/${summonerId}`,
+  );
+  return {
+    solo: entries.find((e) => e.queueType === 'RANKED_SOLO_5x5') ?? null,
+    flex: entries.find((e) => e.queueType === 'RANKED_FLEX_SR') ?? null,
+  };
+}
+
 export async function getLolChampionMastery(
   puuid: string,
   count = 10,
@@ -159,14 +172,20 @@ export async function getLolMatchIds(puuid: string, count = 20): Promise<string[
 
 type LolMatchParticipant = {
   puuid: string;
+  riotIdGameName: string;
+  summonerName: string;
   championName: string;
   championId: number;
+  teamId: number;
   win: boolean;
   kills: number;
   deaths: number;
   assists: number;
   totalMinionsKilled: number;
   totalDamageDealtToChampions: number;
+  totalDamageTaken: number;
+  goldEarned: number;
+  wardsPlaced: number;
   item0: number;
   item1: number;
   item2: number;
@@ -176,14 +195,26 @@ type LolMatchParticipant = {
   item6: number;
 };
 
+type LolMatchTeam = {
+  teamId: number;
+  objectives: {
+    baron: { kills: number };
+    dragon: { kills: number };
+    tower: { kills: number };
+    riftHerald: { kills: number };
+  };
+};
+
 export type LolMatchResponse = {
   metadata: { matchId: string };
   info: {
     gameMode: string;
     gameDuration: number;
     gameStartTimestamp: number;
+    gameCreation: number;
     queueId: number;
     participants: LolMatchParticipant[];
+    teams: LolMatchTeam[];
   };
 };
 

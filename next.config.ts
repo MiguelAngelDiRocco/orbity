@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'cdn.cloudflare.steamstatic.com' },
       { protocol: 'https', hostname: 'shared.cloudflare.steamstatic.com' },
       { protocol: 'https', hostname: 'cdn.akamai.steamstatic.com' },
+      { protocol: 'https', hostname: 'ddragon.leagueoflegends.com' },
+      { protocol: 'https', hostname: 'raw.communitydragon.org' },
     ],
   },
 };
