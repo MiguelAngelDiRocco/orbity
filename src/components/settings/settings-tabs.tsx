@@ -22,6 +22,7 @@ import { LanguageToggle } from '@/components/common/language-toggle';
 import { changePassword, deleteAccount } from '@/lib/actions/auth';
 import { updateProfile } from '@/lib/actions/profile';
 import { connectSteam, disconnectSteam } from '@/lib/actions/steam';
+import { connectRiot, disconnectRiot } from '@/lib/actions/riot';
 
 type SteamProfileProps = {
   steamId: string;
@@ -32,11 +33,24 @@ type SteamProfileProps = {
   gamesCount: number;
 };
 
+type RiotAccountProps = {
+  gameName: string;
+  tagLine: string;
+  syncedAt: Date | null;
+  games: Array<{
+    game: string;
+    summonerLevel: number | null;
+    rankedTier: string | null;
+    rankedRank: string | null;
+  }>;
+};
+
 type Props = {
   userId: string;
   visibility: string;
   hasPassword: boolean;
   steamProfile: SteamProfileProps | null;
+  riotAccount: RiotAccountProps | null;
 };
 
 export function SettingsTabs({
@@ -44,6 +58,7 @@ export function SettingsTabs({
   visibility: initialVisibility,
   hasPassword,
   steamProfile: initialSteamProfile,
+  riotAccount: initialRiotAccount,
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -61,6 +76,11 @@ export function SettingsTabs({
   const [steamInput, setSteamInput] = useState('');
   const [steamProfile, setSteamProfile] = useState<SteamProfileProps | null>(initialSteamProfile);
   const [isSteamPending, startSteamTransition] = useTransition();
+
+  // Riot
+  const [riotInput, setRiotInput] = useState('');
+  const [riotAccount, setRiotAccount] = useState<RiotAccountProps | null>(initialRiotAccount);
+  const [isRiotPending, startRiotTransition] = useTransition();
 
   function handleChangePassword() {
     if (newPw !== confirmPw) {
@@ -143,6 +163,55 @@ export function SettingsTabs({
         router.refresh();
       } else {
         toast.error('Error al desconectar Steam');
+      }
+    });
+  }
+
+  function handleConnectRiot() {
+    const trimmed = riotInput.trim();
+    const hashIdx = trimmed.lastIndexOf('#');
+    if (hashIdx < 1 || hashIdx === trimmed.length - 1) {
+      toast.error('Formato inválido. Usá NombreJugador#TAG (ej: mozarto#5525)');
+      return;
+    }
+    const gameName = trimmed.slice(0, hashIdx);
+    const tagLine = trimmed.slice(hashIdx + 1);
+    startRiotTransition(async () => {
+      const result = await connectRiot(userId, gameName, tagLine);
+      if (result.success) {
+        const gameLabels = result.gamesFound.join(', ').toUpperCase() || 'ninguno';
+        toast.success(`Riot conectado: ${result.gameName}#${result.tagLine} (${gameLabels})`);
+        setRiotInput('');
+        router.refresh();
+      } else {
+        toast.error(result.error);
+      }
+    });
+  }
+
+  function handleSyncRiot() {
+    startRiotTransition(async () => {
+      const res = await fetch('/api/riot/sync');
+      if (res.ok) {
+        toast.success('Riot sincronizado');
+        setRiotAccount((prev) => (prev ? { ...prev, syncedAt: new Date() } : prev));
+        router.refresh();
+      } else {
+        const data = (await res.json()) as { error?: string };
+        toast.error(data.error ?? 'Error al sincronizar');
+      }
+    });
+  }
+
+  function handleDisconnectRiot() {
+    startRiotTransition(async () => {
+      const result = await disconnectRiot(userId);
+      if (result.success) {
+        toast.success('Riot desconectado');
+        setRiotAccount(null);
+        router.refresh();
+      } else {
+        toast.error('Error al desconectar Riot');
       }
     });
   }
@@ -350,6 +419,102 @@ export function SettingsTabs({
                   URL completa (steamcommunity.com/id/...).
                 </p>
               </div>
+            </div>
+          )}
+        </div>
+
+        <Separator />
+
+        {/* Riot Games */}
+        <div className="space-y-4">
+          <div>
+            <h3 className="text-sm font-semibold">Riot Games</h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Conectá tu cuenta de Riot para ver stats de LoL, TFT y Valorant.
+            </p>
+          </div>
+
+          {riotAccount ? (
+            <div className="rounded-lg border border-border bg-card p-4">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">
+                  {riotAccount.gameName}
+                  <span className="text-muted-foreground">#{riotAccount.tagLine}</span>
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {riotAccount.games.map((g) => (
+                    <span
+                      key={g.game}
+                      className="rounded-full border border-border bg-muted px-2 py-0.5 font-mono text-[10px] uppercase"
+                    >
+                      {g.game === 'lol' && g.summonerLevel != null
+                        ? `LoL Nv.${g.summonerLevel}${g.rankedTier ? ` · ${g.rankedTier} ${g.rankedRank ?? ''}` : ''}`
+                        : g.game === 'tft'
+                          ? `TFT${g.rankedTier ? ` · ${g.rankedTier}` : ''}`
+                          : 'Valorant'}
+                    </span>
+                  ))}
+                </div>
+                {riotAccount.syncedAt && (
+                  <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+                    Sync:{' '}
+                    {new Date(riotAccount.syncedAt).toLocaleDateString('es-AR', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-3 flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleSyncRiot}
+                  disabled={isRiotPending}
+                >
+                  {isRiotPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )}
+                  Sincronizar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={handleDisconnectRiot}
+                  disabled={isRiotPending}
+                >
+                  <Unlink className="h-3.5 w-3.5" />
+                  Desconectar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="riot-input">Riot ID</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="riot-input"
+                  placeholder="NombreJugador#TAG"
+                  value={riotInput}
+                  onChange={(e) => setRiotInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleConnectRiot();
+                  }}
+                />
+                <Button
+                  size="sm"
+                  onClick={handleConnectRiot}
+                  disabled={isRiotPending || !riotInput.trim()}
+                >
+                  {isRiotPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Conectar'}
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">Ingresá tu Riot ID (ej: mozarto#5525)</p>
             </div>
           )}
         </div>

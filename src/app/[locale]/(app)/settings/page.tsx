@@ -7,7 +7,7 @@ export default async function SettingsPage() {
   const session = await auth();
   const userId = session?.user?.id ?? '';
 
-  const [user, profile, steamProfile] = await Promise.all([
+  const [user, profile, steamProfile, riotAccount, riotGameStats] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, select: { passwordHash: true } }),
     db.profile.findUnique({ where: { userId }, select: { visibility: true } }),
     db.steamProfile.findUnique({
@@ -19,6 +19,14 @@ export default async function SettingsPage() {
         syncedAt: true,
         isPublic: true,
       },
+    }),
+    db.riotAccount.findUnique({
+      where: { userId },
+      select: { gameName: true, tagLine: true, syncedAt: true },
+    }),
+    db.riotGameStats.findMany({
+      where: { userId },
+      select: { game: true, summonerLevel: true, rankedTier: true, rankedRank: true },
     }),
   ]);
 
@@ -46,6 +54,16 @@ export default async function SettingsPage() {
                 syncedAt: steamProfile.syncedAt,
                 isPublic: steamProfile.isPublic,
                 gamesCount: steamLibraryCount,
+              }
+            : null
+        }
+        riotAccount={
+          riotAccount
+            ? {
+                gameName: riotAccount.gameName,
+                tagLine: riotAccount.tagLine,
+                syncedAt: riotAccount.syncedAt,
+                games: riotGameStats,
               }
             : null
         }
