@@ -79,7 +79,10 @@ export type IGDBGame = {
   summary?: string;
   storyline?: string;
   rating?: number;
+  aggregated_rating?: number;
+  aggregated_rating_count?: number;
   genres?: Array<{ id: number; name: string }>;
+  platforms?: Array<{ id: number; name: string }>;
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -94,7 +97,8 @@ function igdbYear(timestamp: number | undefined): string | null {
   return new Date(timestamp * 1000).getFullYear().toString();
 }
 
-const GAME_FIELDS = 'id,name,cover.url,first_release_date,summary,rating,genres.name';
+const GAME_FIELDS =
+  'id,name,cover.url,first_release_date,summary,rating,aggregated_rating,aggregated_rating_count,genres.name,platforms.name';
 
 // ─── Search ──────────────────────────────────────────────────────────────────
 
@@ -110,6 +114,41 @@ export async function getGame(id: number): Promise<IGDBGame | null> {
   const body = `fields ${GAME_FIELDS},storyline; where id = ${id};`;
   const results = await igdbFetch<IGDBGame[]>('games', body);
   return results[0] ?? null;
+}
+
+// ─── Discovery / Browse ──────────────────────────────────────────────────────
+
+/** Popular games sorted by number of ratings (most reviewed = most popular). */
+export async function getPopularGames(): Promise<IGDBGame[]> {
+  const body = `fields ${GAME_FIELDS}; where aggregated_rating_count > 10 & version_parent = null & cover != null; sort aggregated_rating_count desc; limit 20;`;
+  return igdbFetch<IGDBGame[]>('games', body);
+}
+
+/** Games released in the past 30 days, timestamp rounded to the hour for stable cache. */
+export async function getNewReleases(): Promise<IGDBGame[]> {
+  const nowSec = Math.floor(Date.now() / 3_600_000) * 3600; // rounded to hour
+  const monthAgo = nowSec - 30 * 24 * 3600;
+  const body = `fields ${GAME_FIELDS}; where first_release_date >= ${monthAgo} & first_release_date <= ${nowSec} & version_parent = null & cover != null; sort first_release_date desc; limit 20;`;
+  return igdbFetch<IGDBGame[]>('games', body);
+}
+
+/** Upcoming games (future release dates), closest first. */
+export async function getUpcomingGames(): Promise<IGDBGame[]> {
+  const nowSec = Math.floor(Date.now() / 3_600_000) * 3600;
+  const body = `fields ${GAME_FIELDS}; where first_release_date > ${nowSec} & version_parent = null & cover != null; sort first_release_date asc; limit 20;`;
+  return igdbFetch<IGDBGame[]>('games', body);
+}
+
+/** Top-rated games with at least 20 ratings. */
+export async function getTopRatedGames(): Promise<IGDBGame[]> {
+  const body = `fields ${GAME_FIELDS}; where aggregated_rating >= 80 & aggregated_rating_count >= 20 & version_parent = null & cover != null; sort aggregated_rating desc; limit 20;`;
+  return igdbFetch<IGDBGame[]>('games', body);
+}
+
+/** Games filtered by IGDB genre id. */
+export async function getGamesByGenre(genreId: number): Promise<IGDBGame[]> {
+  const body = `fields ${GAME_FIELDS}; where genres = (${genreId}) & version_parent = null & cover != null & aggregated_rating_count > 5; sort aggregated_rating_count desc; limit 20;`;
+  return igdbFetch<IGDBGame[]>('games', body);
 }
 
 // ─── Normalised export ────────────────────────────────────────────────────────

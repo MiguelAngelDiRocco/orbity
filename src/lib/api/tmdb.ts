@@ -127,6 +127,55 @@ export async function getTVEpisodes(tvId: number, season: number): Promise<TMDBE
   return data.episodes ?? [];
 }
 
+// ─── Discovery / Browse ──────────────────────────────────────────────────────
+
+export type TMDBTrendingItem = TMDBMovie &
+  TMDBTVShow & {
+    media_type: 'movie' | 'tv' | 'person';
+  };
+
+export async function getTrendingMovies(timeWindow: 'day' | 'week' = 'week'): Promise<TMDBMovie[]> {
+  const data = await tmdbFetch<{ results: TMDBMovie[] }>(`/trending/movie/${timeWindow}`, {}, 3600);
+  return data.results.slice(0, 20);
+}
+
+export async function getTrendingTV(timeWindow: 'day' | 'week' = 'week'): Promise<TMDBTVShow[]> {
+  const data = await tmdbFetch<{ results: TMDBTVShow[] }>(`/trending/tv/${timeWindow}`, {}, 3600);
+  return data.results.slice(0, 20);
+}
+
+export async function getUpcomingMovies(): Promise<TMDBMovie[]> {
+  const data = await tmdbFetch<{ results: TMDBMovie[] }>('/movie/upcoming', {}, 3600);
+  return data.results.slice(0, 20);
+}
+
+export async function getTopRatedMovies(): Promise<TMDBMovie[]> {
+  const data = await tmdbFetch<{ results: TMDBMovie[] }>('/movie/top_rated', {}, 3600);
+  return data.results.slice(0, 20);
+}
+
+export async function getTopRatedTV(): Promise<TMDBTVShow[]> {
+  const data = await tmdbFetch<{ results: TMDBTVShow[] }>('/tv/top_rated', {}, 3600);
+  return data.results.slice(0, 20);
+}
+
+export async function getAiringTodayTV(): Promise<TMDBTVShow[]> {
+  const data = await tmdbFetch<{ results: TMDBTVShow[] }>('/tv/airing_today', {}, 3600);
+  return data.results.slice(0, 20);
+}
+
+export type TMDBGenre = { id: number; name: string };
+
+export async function getMovieGenres(): Promise<TMDBGenre[]> {
+  const data = await tmdbFetch<{ genres: TMDBGenre[] }>('/genre/movie/list', {}, 86400);
+  return data.genres;
+}
+
+export async function getTVGenres(): Promise<TMDBGenre[]> {
+  const data = await tmdbFetch<{ genres: TMDBGenre[] }>('/genre/tv/list', {}, 86400);
+  return data.genres;
+}
+
 // ─── Normalised exports ───────────────────────────────────────────────────────
 
 export function normaliseMovie(m: TMDBMovie) {
