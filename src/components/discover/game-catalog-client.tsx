@@ -8,7 +8,7 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { DiscoverCarousel } from './discover-carousel';
 import { GameDiscoverCard } from './game-discover-card';
 import { FilterTabs } from './filter-tabs';
-import { GenreFilterBar, type Genre } from './genre-filter-bar';
+import { GenreDropdown, type GenrePayload } from './genre-dropdown';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -31,7 +31,6 @@ type Props = {
   topRatedGames: GameCatalogItem[];
   hiddenGems: GameCatalogItem[];
   upcomingGames: GameCatalogItem[];
-  genres: Genre[];
   registerHref: string;
   userId: string | null;
   stats: UserStats;
@@ -285,7 +284,6 @@ export function GameCatalogClient({
   topRatedGames,
   hiddenGems,
   upcomingGames,
-  genres,
   registerHref,
   userId,
   stats,
@@ -298,20 +296,18 @@ export function GameCatalogClient({
   const [upcomingFilter, setUpcomingFilter] = useState<UpcomingFilter>('anticipated');
 
   // ── genre filter ────────────────────────────────────────────────────────────
-  const [selectedGenre, setSelectedGenre] = useState<number | null>(null);
+  const [selectedGenre, setSelectedGenre] = useState<GenrePayload>(null);
   const [genreGames, setGenreGames] = useState<GameCatalogItem[]>([]);
   const [loadedGenreKey, setLoadedGenreKey] = useState<string | null>(null);
   const [genreError, setGenreError] = useState(false);
 
-  const currentGenreKey = selectedGenre !== null ? String(selectedGenre) : null;
+  const currentGenreKey = selectedGenre !== null ? String(selectedGenre.id) : null;
   const isLoadingGenre = currentGenreKey !== null && currentGenreKey !== loadedGenreKey;
-
-  const activeGenreName = genres.find((g) => g.id === selectedGenre)?.name ?? null;
 
   useEffect(() => {
     if (!selectedGenre) return;
 
-    const genreId = selectedGenre;
+    const genreId = selectedGenre.id;
     let cancelled = false;
 
     fetch(`/api/discover?type=game&genre=${genreId}`)
@@ -392,9 +388,13 @@ export function GameCatalogClient({
       )}
 
       {/* Search + genre filter */}
-      <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
         <GameSearchBar registerHref={registerHref} userId={userId} />
-        <GenreFilterBar genres={genres} selectedGenre={selectedGenre} onChange={setSelectedGenre} />
+        <GenreDropdown
+          activeFilter="game"
+          selectedGenreId={selectedGenre?.id ?? null}
+          onGenreSelect={setSelectedGenre}
+        />
       </div>
 
       {/* ── GENRE MODE: replaces all sections ────────────────────────────── */}
@@ -402,7 +402,7 @@ export function GameCatalogClient({
         <section>
           <div className="mb-6">
             <h2 className="font-display text-xl font-[600] tracking-tight">
-              🎭 Género: {activeGenreName}
+              🎭 Género: {selectedGenre?.name}
             </h2>
           </div>
 

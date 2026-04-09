@@ -5,7 +5,6 @@ import {
   getTopRatedGames,
   getNewReleases,
   getUpcomingGames,
-  getIGDBGenres,
   igdbCoverUrl,
   type IGDBGame,
 } from '@/lib/api/igdb';
@@ -37,18 +36,16 @@ export default async function DiscoverGamesPage({
   const userId = session?.user?.id ?? null;
   const registerHref = `/${locale}/register`;
 
-  const [popularRaw, topRatedRaw, newReleasesRaw, upcomingRaw, genres] = (await Promise.allSettled([
+  const [popularRaw, topRatedRaw, newReleasesRaw, upcomingRaw] = (await Promise.allSettled([
     getPopularGames(),
     getTopRatedGames(),
     getNewReleases(),
     getUpcomingGames(),
-    getIGDBGenres(),
   ]).then((results) => results.map((r) => (r.status === 'fulfilled' ? r.value : [])))) as [
     IGDBGame[],
     IGDBGame[],
     IGDBGame[],
     IGDBGame[],
-    Array<{ id: number; name: string }>,
   ];
 
   // Hidden gems: high rating (≥85), not already in popular
@@ -87,7 +84,6 @@ export default async function DiscoverGamesPage({
         topRatedGames={topRatedRaw.map(normGame)}
         hiddenGems={hiddenGemsRaw.slice(0, 10).map(normGame)}
         upcomingGames={upcomingRaw.map(normGame)}
-        genres={genres}
         registerHref={registerHref}
         userId={userId}
         stats={stats}

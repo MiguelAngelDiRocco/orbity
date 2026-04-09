@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Shuffle } from 'lucide-react';
 import { SectionHeader } from './section-header';
 import { DiscoverCarousel } from './discover-carousel';
 import { MediaDiscoverCard } from './media-discover-card';
 import { FilterTabs } from './filter-tabs';
-import { GenreFilterBar, type Genre } from './genre-filter-bar';
+import { GenreDropdown, type GenrePayload } from './genre-dropdown';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -34,8 +34,6 @@ type Props = {
   upcomingMovies: MediaItem[];
   hiddenGemsTV: MediaItem[];
   hiddenGemsMovies: MediaItem[];
-  tvGenres: Genre[];
-  movieGenres: Genre[];
   registerHref: string;
   userId: string | null;
 };
@@ -78,8 +76,6 @@ export function MediaCatalogClient({
   upcomingMovies,
   hiddenGemsTV,
   hiddenGemsMovies,
-  tvGenres,
-  movieGenres,
   registerHref,
   userId,
 }: Props) {
@@ -91,56 +87,52 @@ export function MediaCatalogClient({
   const [hiddenGemsFilter, setHiddenGemsFilter] = useState<MediaFilter>('tv');
 
   // ── genre filter ──────────────────────────────────────────────────────────
-  const [selectedGenre, setSelectedGenre] = useState<number | null>(null);
+  const [selectedGenre, setSelectedGenre] = useState<GenrePayload>(null);
   const [genreItems, setGenreItems] = useState<MediaItem[]>([]);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [genreError, setGenreError] = useState(false);
 
-  // Derive loading: key changed but result not yet loaded
-  const currentKey = selectedGenre !== null ? `${selectedGenre}-${globalFilter}` : null;
+  // Derived loading: key changed but fetch not yet settled
+  const currentKey = selectedGenre !== null ? `${selectedGenre.id}-${globalFilter}` : null;
   const isLoadingGenre = currentKey !== null && currentKey !== loadedKey;
-
-  // Deduped genres for the bar
-  const allGenres = useMemo(() => {
-    const seen = new Set<number>();
-    return [...tvGenres, ...movieGenres].filter((g) => {
-      if (seen.has(g.id)) return false;
-      seen.add(g.id);
-      return true;
-    });
-  }, [tvGenres, movieGenres]);
-
-  const activeGenreName = allGenres.find((g) => g.id === selectedGenre)?.name ?? null;
 
   // Fetch genre results — all setState inside async callbacks (no sync setState in effect)
   useEffect(() => {
     if (!selectedGenre) return;
 
-    const genreId = selectedGenre;
+    const { tvId, movieId, id: selectionId } = selectedGenre;
     const filter = globalFilter;
     let cancelled = false;
 
     const fetches: Promise<Response>[] = [];
-    if (filter === 'all' || filter === 'tv') {
-      fetches.push(fetch(`/api/discover?type=tv&genre=${genreId}`));
+    if (tvId && (filter === 'all' || filter === 'tv')) {
+      fetches.push(fetch(`/api/discover?type=tv&genre=${tvId}`));
     }
-    if (filter === 'all' || filter === 'movie') {
-      fetches.push(fetch(`/api/discover?type=movie&genre=${genreId}`));
+    if (movieId && (filter === 'all' || filter === 'movie')) {
+      fetches.push(fetch(`/api/discover?type=movie&genre=${movieId}`));
     }
 
-    Promise.all(fetches)
-      .then(async (responses) => {
+    const doFetch =
+      fetches.length > 0
+        ? Promise.all(fetches).then(async (responses) => {
+            const arrays = await Promise.all(
+              responses.map((r) => r.json() as Promise<MediaItem[]>),
+            );
+            return arrays.flat().slice(0, 20);
+          })
+        : Promise.resolve<MediaItem[]>([]);
+
+    doFetch
+      .then((items) => {
         if (cancelled) return;
-        const arrays = await Promise.all(responses.map((r) => r.json() as Promise<MediaItem[]>));
-        if (cancelled) return;
-        setGenreItems(arrays.flat().slice(0, 20));
-        setLoadedKey(`${genreId}-${filter}`);
+        setGenreItems(items);
+        setLoadedKey(`${selectionId}-${filter}`);
         setGenreError(false);
       })
       .catch(() => {
         if (!cancelled) {
           setGenreError(true);
-          setLoadedKey(`${genreId}-${filter}`);
+          setLoadedKey(`${selectionId}-${filter}`);
         }
       });
 
@@ -188,7 +180,7 @@ export function MediaCatalogClient({
   return (
     <div className="space-y-10">
       {/* ── Filters header ───────────────────────────────────────────────── */}
-      <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
         <FilterTabs
           options={[
             { value: 'all' as GlobalFilter, label: 'Todo' },
@@ -198,14 +190,14 @@ export function MediaCatalogClient({
           value={globalFilter}
           onChange={(v) => {
             setGlobalFilter(v);
-            // Reset loaded key so genre re-fetches with new filter
+            // currentKey will shift → isLoadingGenre becomes true automatically
             if (selectedGenre) setLoadedKey(null);
           }}
         />
-        <GenreFilterBar
-          genres={allGenres}
-          selectedGenre={selectedGenre}
-          onChange={setSelectedGenre}
+        <GenreDropdown
+          activeFilter={globalFilter}
+          selectedGenreId={selectedGenre?.id ?? null}
+          onGenreSelect={setSelectedGenre}
         />
       </div>
 
@@ -214,7 +206,7 @@ export function MediaCatalogClient({
         <section>
           <div className="mb-6">
             <h2 className="font-display text-xl font-[600] tracking-tight">
-              🎭 Género: {activeGenreName}
+              🎭 Género: {selectedGenre.name}
             </h2>
           </div>
 

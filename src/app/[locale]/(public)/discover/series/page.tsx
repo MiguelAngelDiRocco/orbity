@@ -7,8 +7,6 @@ import {
   getTopRatedMovies,
   getAiringTodayTV,
   getUpcomingMovies,
-  getTVGenres,
-  getMovieGenres,
   posterUrl,
   type TMDBTVShow,
   type TMDBMovie,
@@ -70,8 +68,6 @@ export default async function DiscoverSeriesPage({
     topRatedMoviesRaw,
     airingTodayRaw,
     upcomingMoviesRaw,
-    tvGenres,
-    movieGenres,
   ] = (await Promise.allSettled([
     getTrendingTV('week'),
     getTrendingMovies('week'),
@@ -79,8 +75,6 @@ export default async function DiscoverSeriesPage({
     getTopRatedMovies(),
     getAiringTodayTV(),
     getUpcomingMovies(),
-    getTVGenres(),
-    getMovieGenres(),
   ]).then((results) => results.map((r) => (r.status === 'fulfilled' ? r.value : [])))) as [
     TMDBTVShow[],
     TMDBMovie[],
@@ -88,8 +82,6 @@ export default async function DiscoverSeriesPage({
     TMDBMovie[],
     TMDBTVShow[],
     TMDBMovie[],
-    Array<{ id: number; name: string }>,
-    Array<{ id: number; name: string }>,
   ];
 
   // Hidden gems: rating > 8.0 and not already in trending
@@ -127,8 +119,6 @@ export default async function DiscoverSeriesPage({
         upcomingMovies={upcomingMoviesRaw.map(normMovie)}
         hiddenGemsTV={hiddenGemsTVRaw.slice(0, 8).map(normTV)}
         hiddenGemsMovies={hiddenGemsMoviesRaw.slice(0, 8).map(normMovie)}
-        tvGenres={tvGenres}
-        movieGenres={movieGenres}
         registerHref={registerHref}
         userId={userId}
       />
