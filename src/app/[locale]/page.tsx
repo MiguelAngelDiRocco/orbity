@@ -27,7 +27,7 @@ function HomeContent() {
   const locale = useLocale();
 
   return (
-    <div className="flex flex-1 items-center overflow-y-auto px-8 py-12">
+    <div className="flex flex-1 items-center overflow-y-auto px-8 py-12 pb-20 lg:pb-12">
       <div className="mx-auto w-full max-w-4xl">
         <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
           {/* Left: text */}
