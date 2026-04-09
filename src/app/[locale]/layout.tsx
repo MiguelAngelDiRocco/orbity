@@ -5,6 +5,7 @@ import { routing } from '@/i18n/routing';
 import { auth } from '@/auth';
 import { Sidebar } from '@/components/layout/sidebar';
 import { PublicSidebar } from '@/components/layout/public-sidebar';
+import { PublicMobileNav } from '@/components/layout/public-mobile-nav';
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -48,6 +49,9 @@ export default async function LocaleLayout({
         <div className="flex flex-1 flex-col lg:pl-64 min-w-0 max-w-full overflow-hidden">
           {children}
         </div>
+
+        {/* Mobile nav for unauthenticated users */}
+        {!user && <PublicMobileNav />}
       </div>
     </NextIntlClientProvider>
   );
