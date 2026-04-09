@@ -332,17 +332,7 @@ function LandingPage({ locale }: { locale: string }) {
             {FEATURES.map(({ icon, title, desc }) => (
               <div
                 key={title}
-                className="rounded-xl border p-5 transition-all duration-200 hover:-translate-y-0.5"
-                style={{
-                  borderColor: 'hsl(var(--border))',
-                  backgroundColor: 'hsl(var(--background))',
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLElement).style.borderColor = 'var(--color-amber-border)';
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLElement).style.borderColor = 'hsl(var(--border))';
-                }}
+                className="rounded-xl border border-border bg-background p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[rgba(245,166,35,0.25)]"
               >
                 <div className="mb-3 text-[2rem] leading-none">{icon}</div>
                 <h3 className="mb-1.5 font-display text-base font-[600]">{title}</h3>
