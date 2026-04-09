@@ -8,6 +8,7 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { DiscoverCarousel } from './discover-carousel';
 import { GameDiscoverCard } from './game-discover-card';
 import { FilterTabs } from './filter-tabs';
+import { GenreFilterBar, type Genre } from './genre-filter-bar';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -30,6 +31,7 @@ type Props = {
   topRatedGames: GameCatalogItem[];
   hiddenGems: GameCatalogItem[];
   upcomingGames: GameCatalogItem[];
+  genres: Genre[];
   registerHref: string;
   userId: string | null;
   stats: UserStats;
@@ -103,6 +105,18 @@ function getCurrentWeekRange(): string {
   sunday.setDate(monday.getDate() + 6);
   const fmt = (d: Date) => d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
   return `${fmt(monday)} – ${fmt(sunday)}`;
+}
+
+function GameGenreSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="w-full">
+          <div className="aspect-[3/4] w-full animate-pulse rounded-lg bg-muted" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 // ─── Search types ─────────────────────────────────────────────────────────────
@@ -271,6 +285,7 @@ export function GameCatalogClient({
   topRatedGames,
   hiddenGems,
   upcomingGames,
+  genres,
   registerHref,
   userId,
   stats,
@@ -281,6 +296,51 @@ export function GameCatalogClient({
   const [topRatedFilter, setTopRatedFilter] = useState<PlatformFilter>('all');
   const [hiddenGemsFilter, setHiddenGemsFilter] = useState<PlatformFilter>('all');
   const [upcomingFilter, setUpcomingFilter] = useState<UpcomingFilter>('anticipated');
+
+  // ── genre filter ────────────────────────────────────────────────────────────
+  const [selectedGenre, setSelectedGenre] = useState<number | null>(null);
+  const [genreGames, setGenreGames] = useState<GameCatalogItem[]>([]);
+  const [loadedGenreKey, setLoadedGenreKey] = useState<string | null>(null);
+  const [genreError, setGenreError] = useState(false);
+
+  const currentGenreKey = selectedGenre !== null ? String(selectedGenre) : null;
+  const isLoadingGenre = currentGenreKey !== null && currentGenreKey !== loadedGenreKey;
+
+  const activeGenreName = genres.find((g) => g.id === selectedGenre)?.name ?? null;
+
+  useEffect(() => {
+    if (!selectedGenre) return;
+
+    const genreId = selectedGenre;
+    let cancelled = false;
+
+    fetch(`/api/discover?type=game&genre=${genreId}`)
+      .then(async (res) => {
+        if (cancelled) return;
+        const data = (await res.json()) as Array<{
+          id: number;
+          name: string;
+          coverUrl: string | null;
+          rating: number | null;
+          platformIds: number[];
+          releaseTimestamp: number | null;
+        }>;
+        if (cancelled) return;
+        setGenreGames(data.slice(0, 20));
+        setLoadedGenreKey(String(genreId));
+        setGenreError(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setGenreError(true);
+          setLoadedGenreKey(String(genreId));
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedGenre]);
 
   const weekRange = getCurrentWeekRange();
 
@@ -331,173 +391,220 @@ export function GameCatalogClient({
         </div>
       )}
 
-      {/* Search */}
-      <GameSearchBar registerHref={registerHref} userId={userId} />
+      {/* Search + genre filter */}
+      <div className="space-y-3">
+        <GameSearchBar registerHref={registerHref} userId={userId} />
+        <GenreFilterBar genres={genres} selectedGenre={selectedGenre} onChange={setSelectedGenre} />
+      </div>
 
-      {/* ── 1. Juegos de la semana ───────────────────────────────────────── */}
-      {popularGames.length > 0 && (
+      {/* ── GENRE MODE: replaces all sections ────────────────────────────── */}
+      {selectedGenre !== null ? (
         <section>
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="font-display text-xl font-[600] tracking-tight">
-                🔥 Juegos de la semana
-              </h2>
-              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{weekRange}</p>
+          <div className="mb-6">
+            <h2 className="font-display text-xl font-[600] tracking-tight">
+              🎭 Género: {activeGenreName}
+            </h2>
+          </div>
+
+          {isLoadingGenre && <GameGenreSkeleton />}
+
+          {!isLoadingGenre && genreError && (
+            <p className="text-sm text-muted-foreground">
+              No encontramos resultados para este género.
+            </p>
+          )}
+
+          {!isLoadingGenre && !genreError && genreGames.length === 0 && (
+            <p className="text-sm text-muted-foreground">Sin resultados para este género.</p>
+          )}
+
+          {!isLoadingGenre && !genreError && genreGames.length > 0 && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {genreGames.map((game) => (
+                <GameDiscoverCard
+                  key={game.id}
+                  id={game.id}
+                  name={game.name}
+                  coverUrl={game.coverUrl}
+                  rating={game.rating}
+                  platformIds={game.platformIds}
+                  registerHref={registerHref}
+                  userId={userId}
+                />
+              ))}
             </div>
-            <FilterTabs
-              options={PLATFORM_OPTIONS}
-              value={popularFilter}
-              onChange={setPopularFilter}
-            />
-          </div>
-          {filteredPopular.length > 0 ? (
-            <DiscoverCarousel>
-              {filteredPopular.map((game) => (
-                <GameDiscoverCard
-                  key={game.id}
-                  id={game.id}
-                  name={game.name}
-                  coverUrl={game.coverUrl}
-                  rating={game.rating}
-                  platformIds={game.platformIds}
-                  badge={isNewRelease(game.releaseTimestamp) ? 'NUEVO' : undefined}
-                  badgeVariant="green"
-                  registerHref={registerHref}
-                  userId={userId}
-                />
-              ))}
-            </DiscoverCarousel>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No hay juegos para esta plataforma esta semana.
-            </p>
           )}
         </section>
-      )}
-
-      {/* ── 2. Mejor valorados ───────────────────────────────────────────── */}
-      {topRatedGames.length > 0 && (
-        <section>
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="font-display text-xl font-[600] tracking-tight">⭐ Mejor valorados</h2>
-            <FilterTabs
-              options={PLATFORM_OPTIONS}
-              value={topRatedFilter}
-              onChange={setTopRatedFilter}
-            />
-          </div>
-          {filteredTopRated.length > 0 ? (
-            <DiscoverCarousel>
-              {filteredTopRated.map((game) => (
-                <GameDiscoverCard
-                  key={game.id}
-                  id={game.id}
-                  name={game.name}
-                  coverUrl={game.coverUrl}
-                  rating={game.rating}
-                  platformIds={game.platformIds}
-                  registerHref={registerHref}
-                  userId={userId}
+      ) : (
+        <>
+          {/* ── 1. Juegos de la semana ───────────────────────────────────────── */}
+          {popularGames.length > 0 && (
+            <section>
+              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="font-display text-xl font-[600] tracking-tight">
+                    🔥 Juegos de la semana
+                  </h2>
+                  <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{weekRange}</p>
+                </div>
+                <FilterTabs
+                  options={PLATFORM_OPTIONS}
+                  value={popularFilter}
+                  onChange={setPopularFilter}
                 />
-              ))}
-            </DiscoverCarousel>
-          ) : (
-            <p className="text-sm text-muted-foreground">No hay juegos para esta plataforma.</p>
+              </div>
+              {filteredPopular.length > 0 ? (
+                <DiscoverCarousel>
+                  {filteredPopular.map((game) => (
+                    <GameDiscoverCard
+                      key={game.id}
+                      id={game.id}
+                      name={game.name}
+                      coverUrl={game.coverUrl}
+                      rating={game.rating}
+                      platformIds={game.platformIds}
+                      badge={isNewRelease(game.releaseTimestamp) ? 'NUEVO' : undefined}
+                      badgeVariant="green"
+                      registerHref={registerHref}
+                      userId={userId}
+                    />
+                  ))}
+                </DiscoverCarousel>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No hay juegos para esta plataforma esta semana.
+                </p>
+              )}
+            </section>
           )}
-        </section>
-      )}
 
-      {/* ── 3. Joyas ocultas ─────────────────────────────────────────────── */}
-      {hiddenGems.length >= 3 && (
-        <section>
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="font-display text-xl font-[600] tracking-tight">💎 Joyas ocultas</h2>
-            <FilterTabs
-              options={PLATFORM_OPTIONS}
-              value={hiddenGemsFilter}
-              onChange={setHiddenGemsFilter}
-            />
-          </div>
-          {filteredHiddenGems.length >= 3 ? (
-            <DiscoverCarousel>
-              {filteredHiddenGems.map((game) => (
-                <GameDiscoverCard
-                  key={game.id}
-                  id={game.id}
-                  name={game.name}
-                  coverUrl={game.coverUrl}
-                  rating={game.rating}
-                  platformIds={game.platformIds}
-                  registerHref={registerHref}
-                  userId={userId}
+          {/* ── 2. Mejor valorados ───────────────────────────────────────────── */}
+          {topRatedGames.length > 0 && (
+            <section>
+              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <h2 className="font-display text-xl font-[600] tracking-tight">
+                  ⭐ Mejor valorados
+                </h2>
+                <FilterTabs
+                  options={PLATFORM_OPTIONS}
+                  value={topRatedFilter}
+                  onChange={setTopRatedFilter}
                 />
-              ))}
-            </DiscoverCarousel>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No hay suficientes joyas para esta plataforma.
-            </p>
+              </div>
+              {filteredTopRated.length > 0 ? (
+                <DiscoverCarousel>
+                  {filteredTopRated.map((game) => (
+                    <GameDiscoverCard
+                      key={game.id}
+                      id={game.id}
+                      name={game.name}
+                      coverUrl={game.coverUrl}
+                      rating={game.rating}
+                      platformIds={game.platformIds}
+                      registerHref={registerHref}
+                      userId={userId}
+                    />
+                  ))}
+                </DiscoverCarousel>
+              ) : (
+                <p className="text-sm text-muted-foreground">No hay juegos para esta plataforma.</p>
+              )}
+            </section>
           )}
-        </section>
-      )}
 
-      {/* ── 4. Próximamente ──────────────────────────────────────────────── */}
-      {upcomingGames.length > 0 && (
-        <section>
-          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="font-display text-xl font-[600] tracking-tight">🚀 Próximamente</h2>
-            <FilterTabs
-              options={UPCOMING_OPTIONS}
-              value={upcomingFilter}
-              onChange={setUpcomingFilter}
-            />
-          </div>
-          {filteredUpcoming.length > 0 ? (
-            <DiscoverCarousel>
-              {filteredUpcoming.map((game) => (
-                <GameDiscoverCard
-                  key={game.id}
-                  id={game.id}
-                  name={game.name}
-                  coverUrl={game.coverUrl}
-                  rating={game.rating}
-                  platformIds={game.platformIds}
-                  badge="ANTICIPADO"
-                  badgeVariant="orange"
-                  countdown={
-                    game.releaseTimestamp != null
-                      ? formatCountdown(game.releaseTimestamp)
-                      : undefined
-                  }
-                  registerHref={registerHref}
-                  userId={userId}
+          {/* ── 3. Joyas ocultas ─────────────────────────────────────────────── */}
+          {hiddenGems.length >= 3 && (
+            <section>
+              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <h2 className="font-display text-xl font-[600] tracking-tight">💎 Joyas ocultas</h2>
+                <FilterTabs
+                  options={PLATFORM_OPTIONS}
+                  value={hiddenGemsFilter}
+                  onChange={setHiddenGemsFilter}
                 />
-              ))}
-            </DiscoverCarousel>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No hay próximos lanzamientos para esta plataforma.
-            </p>
+              </div>
+              {filteredHiddenGems.length >= 3 ? (
+                <DiscoverCarousel>
+                  {filteredHiddenGems.map((game) => (
+                    <GameDiscoverCard
+                      key={game.id}
+                      id={game.id}
+                      name={game.name}
+                      coverUrl={game.coverUrl}
+                      rating={game.rating}
+                      platformIds={game.platformIds}
+                      registerHref={registerHref}
+                      userId={userId}
+                    />
+                  ))}
+                </DiscoverCarousel>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No hay suficientes joyas para esta plataforma.
+                </p>
+              )}
+            </section>
           )}
-        </section>
-      )}
 
-      {/* ── 5. CTA: ¿No sabés qué jugar? ────────────────────────────────── */}
-      <section className="rounded-xl border border-border bg-card px-6 py-10 text-center">
-        <p className="mb-2 text-5xl">🎲</p>
-        <h2 className="mb-1 font-display text-xl font-[600] tracking-tight">
-          ¿No sabés qué jugar?
-        </h2>
-        <p className="mb-5 text-sm text-muted-foreground">Dejá que el destino decida</p>
-        <button
-          onClick={handleRandom}
-          className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 font-mono text-sm font-medium transition-opacity hover:opacity-80"
-          style={{ backgroundColor: 'var(--color-amber)', color: 'black' }}
-        >
-          <Shuffle className="h-4 w-4" />
-          Sorprendeme
-        </button>
-      </section>
+          {/* ── 4. Próximamente ──────────────────────────────────────────────── */}
+          {upcomingGames.length > 0 && (
+            <section>
+              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <h2 className="font-display text-xl font-[600] tracking-tight">🚀 Próximamente</h2>
+                <FilterTabs
+                  options={UPCOMING_OPTIONS}
+                  value={upcomingFilter}
+                  onChange={setUpcomingFilter}
+                />
+              </div>
+              {filteredUpcoming.length > 0 ? (
+                <DiscoverCarousel>
+                  {filteredUpcoming.map((game) => (
+                    <GameDiscoverCard
+                      key={game.id}
+                      id={game.id}
+                      name={game.name}
+                      coverUrl={game.coverUrl}
+                      rating={game.rating}
+                      platformIds={game.platformIds}
+                      badge="ANTICIPADO"
+                      badgeVariant="orange"
+                      countdown={
+                        game.releaseTimestamp != null
+                          ? formatCountdown(game.releaseTimestamp)
+                          : undefined
+                      }
+                      registerHref={registerHref}
+                      userId={userId}
+                    />
+                  ))}
+                </DiscoverCarousel>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No hay próximos lanzamientos para esta plataforma.
+                </p>
+              )}
+            </section>
+          )}
+
+          {/* ── 5. CTA: ¿No sabés qué jugar? ────────────────────────────────── */}
+          <section className="rounded-xl border border-border bg-card px-6 py-10 text-center">
+            <p className="mb-2 text-5xl">🎲</p>
+            <h2 className="mb-1 font-display text-xl font-[600] tracking-tight">
+              ¿No sabés qué jugar?
+            </h2>
+            <p className="mb-5 text-sm text-muted-foreground">Dejá que el destino decida</p>
+            <button
+              onClick={handleRandom}
+              className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 font-mono text-sm font-medium transition-opacity hover:opacity-80"
+              style={{ backgroundColor: 'var(--color-amber)', color: 'black' }}
+            >
+              <Shuffle className="h-4 w-4" />
+              Sorprendeme
+            </button>
+          </section>
+        </>
+      )}
     </div>
   );
 }
