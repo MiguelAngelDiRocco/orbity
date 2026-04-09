@@ -1,9 +1,30 @@
 import { Gamepad2 } from 'lucide-react';
 import { auth } from '@/auth';
-import { getPopularGames, getNewReleases, getTopRatedGames, igdbCoverUrl } from '@/lib/api/igdb';
-import { SectionHeader } from '@/components/discover/section-header';
-import { DiscoverCarousel } from '@/components/discover/discover-carousel';
-import { GameDiscoverCard } from '@/components/discover/game-discover-card';
+import {
+  getPopularGames,
+  getTopRatedGames,
+  getNewReleases,
+  getUpcomingGames,
+  igdbCoverUrl,
+  type IGDBGame,
+} from '@/lib/api/igdb';
+import { db } from '@/lib/db';
+import { GameCatalogClient, type GameCatalogItem } from '@/components/discover/game-catalog-client';
+
+// ─── Normalizer ───────────────────────────────────────────────────────────────
+
+function normGame(g: IGDBGame): GameCatalogItem {
+  return {
+    id: g.id,
+    name: g.name,
+    coverUrl: igdbCoverUrl(g.cover?.url),
+    rating: g.aggregated_rating ?? g.rating ?? null,
+    platformIds: g.platforms?.map((p) => p.id) ?? [],
+    releaseTimestamp: g.first_release_date ?? null,
+  };
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function DiscoverGamesPage({
   params,
@@ -15,97 +36,58 @@ export default async function DiscoverGamesPage({
   const userId = session?.user?.id ?? null;
   const registerHref = `/${locale}/register`;
 
-  const [popular, newReleases, topRated] = (await Promise.allSettled([
+  const [popularRaw, topRatedRaw, newReleasesRaw, upcomingRaw] = (await Promise.allSettled([
     getPopularGames(),
-    getNewReleases(),
     getTopRatedGames(),
+    getNewReleases(),
+    getUpcomingGames(),
   ]).then((results) => results.map((r) => (r.status === 'fulfilled' ? r.value : [])))) as [
-    Awaited<ReturnType<typeof getPopularGames>>,
-    Awaited<ReturnType<typeof getNewReleases>>,
-    Awaited<ReturnType<typeof getTopRatedGames>>,
+    IGDBGame[],
+    IGDBGame[],
+    IGDBGame[],
+    IGDBGame[],
   ];
+
+  // Hidden gems: high rating (≥85), not already in popular
+  const popularIds = new Set(popularRaw.map((g) => g.id));
+  const hiddenGemsRaw = topRatedRaw.filter(
+    (g) => (g.aggregated_rating ?? 0) >= 85 && !popularIds.has(g.id),
+  );
+
+  // Merge new releases into popular (mark as new client-side via releaseTimestamp)
+  // newReleasesRaw is used to enrich popular with recent games if needed
+  const allPopularIds = new Set(popularRaw.map((g) => g.id));
+  const extraNew = newReleasesRaw.filter((g) => !allPopularIds.has(g.id));
+  const popularMerged = [...popularRaw, ...extraNew].slice(0, 20);
+
+  // User stats (only when authenticated)
+  let stats: { total: number; completed: number; favorites: number } | null = null;
+  if (userId) {
+    const [total, completed, favorites] = await Promise.all([
+      db.gameEntry.count({ where: { userId, deletedAt: null } }),
+      db.gameEntry.count({ where: { userId, status: 'COMPLETED', deletedAt: null } }),
+      db.gameEntry.count({ where: { userId, rating: { gte: 9 }, deletedAt: null } }),
+    ]);
+    stats = { total, completed, favorites };
+  }
 
   return (
     <div className="space-y-10 px-6 py-8 pb-20 lg:pb-8">
       {/* Header */}
       <div className="flex items-center gap-3">
         <Gamepad2 className="h-7 w-7 text-primary" />
-        <h1 className="font-display text-3xl font-[700] tracking-tight">Videojuegos</h1>
+        <h1 className="font-display text-3xl font-[700] tracking-tight">Catálogo de videojuegos</h1>
       </div>
 
-      {/* Popular this week */}
-      {popular.length > 0 && (
-        <section>
-          <SectionHeader title="Populares ahora" />
-          <DiscoverCarousel>
-            {popular.slice(0, 10).map((game) => (
-              <GameDiscoverCard
-                key={game.id}
-                id={game.id}
-                name={game.name}
-                coverUrl={igdbCoverUrl(game.cover?.url)}
-                rating={game.aggregated_rating ?? game.rating ?? null}
-                platforms={game.platforms?.map((p) => p.name) ?? []}
-                registerHref={registerHref}
-                userId={userId}
-              />
-            ))}
-          </DiscoverCarousel>
-        </section>
-      )}
-
-      {/* New releases */}
-      {newReleases.length > 0 && (
-        <section>
-          <SectionHeader title="Recién lanzados" />
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {newReleases.slice(0, 10).map((game) => (
-              <GameDiscoverCard
-                key={game.id}
-                id={game.id}
-                name={game.name}
-                coverUrl={igdbCoverUrl(game.cover?.url)}
-                rating={game.aggregated_rating ?? game.rating ?? null}
-                platforms={game.platforms?.map((p) => p.name) ?? []}
-                badge="NUEVO"
-                registerHref={registerHref}
-                userId={userId}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Top rated */}
-      {topRated.length > 0 && (
-        <section>
-          <SectionHeader title="Mejor valorados" />
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {topRated.slice(0, 10).map((game) => (
-              <GameDiscoverCard
-                key={game.id}
-                id={game.id}
-                name={game.name}
-                coverUrl={igdbCoverUrl(game.cover?.url)}
-                rating={game.aggregated_rating ?? game.rating ?? null}
-                platforms={game.platforms?.map((p) => p.name) ?? []}
-                registerHref={registerHref}
-                userId={userId}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Empty state */}
-      {popular.length === 0 && newReleases.length === 0 && topRated.length === 0 && (
-        <div className="flex min-h-[40vh] items-center justify-center rounded-lg border border-border bg-card">
-          <p className="text-sm text-muted-foreground">
-            No se pudo cargar el catálogo. Verificá que TWITCH_CLIENT_ID y TWITCH_CLIENT_SECRET
-            estén configurados.
-          </p>
-        </div>
-      )}
+      <GameCatalogClient
+        popularGames={popularMerged.map(normGame)}
+        topRatedGames={topRatedRaw.map(normGame)}
+        hiddenGems={hiddenGemsRaw.slice(0, 10).map(normGame)}
+        upcomingGames={upcomingRaw.map(normGame)}
+        registerHref={registerHref}
+        userId={userId}
+        stats={stats}
+      />
     </div>
   );
 }

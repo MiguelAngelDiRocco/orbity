@@ -98,7 +98,7 @@ function igdbYear(timestamp: number | undefined): string | null {
 }
 
 const GAME_FIELDS =
-  'id,name,cover.url,first_release_date,summary,rating,aggregated_rating,aggregated_rating_count,genres.name,platforms.name';
+  'id,name,cover.url,first_release_date,summary,rating,aggregated_rating,aggregated_rating_count,genres.name,platforms.id,platforms.name';
 
 // ─── Search ──────────────────────────────────────────────────────────────────
 
