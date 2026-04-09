@@ -5,11 +5,13 @@ import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { xpProgress } from '@/lib/xp';
 import { getSteamStats, getSteamLibrary } from '@/lib/actions/steam';
+import { getRiotStats } from '@/lib/actions/riot';
 import { getFriends } from '@/lib/actions/friends';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { GameCarousel, type GameCarouselEntry } from '@/components/dashboard/game-carousel';
 import { QuickAccessCards } from '@/components/dashboard/quick-access-cards';
+import { RiotDashboardPanel } from '@/components/dashboard/riot-panel';
 import { StatsPanel, type StatsPeriodData } from '@/components/dashboard/stats-panel';
 import { RankingPanel, type RankingEntry } from '@/components/dashboard/ranking-panel';
 import {
@@ -188,6 +190,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const totalXp = profile?.totalXp ?? 0;
   const streakDays = streak?.currentDays ?? 0;
   const progress = xpProgress(totalXp);
+
+  // ── Riot data ─────────────────────────────────────────────────────────────
+  const riotStats = await getRiotStats(userId);
 
   // ── Steam data ────────────────────────────────────────────────────────────
   const [steamStats, topGames, recentDbGames] = steamProfile
@@ -437,7 +442,40 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
         </section>
       )}
 
-      {/* ── SECTION 7: Recent achievements ──────────────────────────────── */}
+      {/* ── SECTION 7: Riot Games ──────────────────────────────────────── */}
+      {riotStats.account ? (
+        <section>
+          <h2 className="mb-4 font-display text-xl font-600 tracking-tight">Riot Games</h2>
+          <RiotDashboardPanel
+            data={{
+              gameName: riotStats.account.gameName,
+              tagLine: riotStats.account.tagLine,
+              stats: riotStats.stats,
+            }}
+          />
+        </section>
+      ) : (
+        <section>
+          <div className="flex flex-col items-start gap-4 rounded-lg border border-border bg-card p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
+              <span className="text-3xl">🎮</span>
+              <div>
+                <p className="font-display text-base font-600">
+                  Conectá Riot Games para ver tus stats
+                </p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  LoL, TFT y Valorant en un solo lugar.
+                </p>
+              </div>
+            </div>
+            <Button asChild variant="outline" className="shrink-0">
+              <Link href={`/${locale}/settings?tab=connections`}>Conectar Riot</Link>
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {/* ── SECTION 8: Recent achievements ──────────────────────────────── */}
       {recentAchievements.length > 0 && (
         <section>
           <h2 className="mb-4 font-display text-xl font-600 tracking-tight">Logros recientes</h2>
