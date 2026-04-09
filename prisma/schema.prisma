@@ -44,6 +44,10 @@ model User {
   steamProfile         SteamProfile?
   steamLibraryEntries  SteamLibraryEntry[]
 
+  riotAccount           RiotAccount?
+  riotGameStats         RiotGameStats[]
+  riotChampionMasteries RiotChampionMastery[]
+
   @@map("users")
 }
 
@@ -455,6 +459,58 @@ model SteamLibraryEntry {
   @@unique([userId, appId])
   @@index([userId, playtimeForever])
   @@map("steam_library_entries")
+}
+
+// ─── RIOT GAMES SYNC ─────────────────────────────────────────────────────────
+
+model RiotAccount {
+  id        String    @id @default(cuid())
+  userId    String    @unique
+  puuid     String    @unique
+  gameName  String
+  tagLine   String
+  syncedAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("riot_accounts")
+}
+
+model RiotGameStats {
+  id              String   @id @default(cuid())
+  userId          String
+  game            String   // 'lol' | 'valorant' | 'tft'
+  summonerName    String?
+  summonerId      String?
+  profileIconId   Int?
+  summonerLevel   Int?
+  rankedTier      String?  // GOLD, PLATINUM, etc.
+  rankedRank      String?  // I, II, III, IV
+  rankedLP        Int?
+  wins            Int?
+  losses          Int?
+  syncedAt        DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, game])
+  @@map("riot_game_stats")
+}
+
+model RiotChampionMastery {
+  id             String @id @default(cuid())
+  userId         String
+  game           String  // 'lol' | 'tft'
+  championId     Int
+  championName   String
+  championImg    String?
+  masteryLevel   Int
+  masteryPoints  Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, game, championId])
+  @@map("riot_champion_masteries")
 }
 
 // ─── PASSWORD RESET ─────────────────────────────────────────────────────────
