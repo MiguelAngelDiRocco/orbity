@@ -28,7 +28,17 @@
     "achievements": "Achievements",
     "profile": "Profile",
     "settings": "Settings",
-    "logout": "Log out"
+    "logout": "Log out",
+    "home": "Home",
+    "login": "Log in",
+    "register": "Sign up",
+    "discover": "Discover",
+    "seriesAndMovies": "Series & Movies",
+    "collection": "My collection",
+    "community": "Community",
+    "account": "Account",
+    "info": "Information",
+    "aboutOrbita": "About Orbita"
   },
   "auth": {
     "login": "Log in",

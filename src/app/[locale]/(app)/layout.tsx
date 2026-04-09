@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
-import { Sidebar } from '@/components/layout/sidebar';
 import { MobileNav } from '@/components/layout/mobile-nav';
 import { Header } from '@/components/layout/header';
 import { getPendingRequestCount } from '@/lib/actions/friends';
@@ -31,18 +30,10 @@ export default async function AppLayout({
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      {/* Desktop sidebar */}
-      <Sidebar user={user} />
-
-      {/* Main content area */}
-      <div className="flex min-h-screen flex-1 flex-col lg:pl-64 min-w-0 max-w-full">
-        <Header user={user} userId={user.id ?? ''} pendingRequestCount={pendingCount} />
-        <main className="flex-1 overflow-x-hidden overflow-y-auto pb-16 lg:pb-0">{children}</main>
-      </div>
-
-      {/* Mobile bottom navigation */}
+    <>
+      <Header user={user} userId={user.id ?? ''} pendingRequestCount={pendingCount} />
+      <main className="flex-1 overflow-x-hidden overflow-y-auto pb-16 lg:pb-0">{children}</main>
       <MobileNav />
-    </div>
+    </>
   );
 }
