@@ -45,8 +45,8 @@ export default async function LocaleLayout({
         {/* Sidebar: authenticated or public */}
         {user ? <Sidebar user={user} /> : <PublicSidebar />}
 
-        {/* Content area */}
-        <div className="flex flex-1 flex-col lg:pl-64 min-w-0 max-w-full overflow-hidden">
+        {/* Content area — single scroll container for all routes */}
+        <div className="flex flex-1 flex-col lg:pl-64 min-w-0 min-h-0 max-w-full overflow-x-hidden overflow-y-auto">
           {children}
         </div>
 

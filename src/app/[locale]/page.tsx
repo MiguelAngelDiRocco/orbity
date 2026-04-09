@@ -70,7 +70,7 @@ const FEATURES = [
 
 function LandingPage({ locale }: { locale: string }) {
   return (
-    <div className="flex-1 overflow-y-auto pb-16 lg:pb-0">
+    <div className="pb-16 lg:pb-0">
       {/* ── 1. HERO ──────────────────────────────────────────────────────── */}
       <section className="flex min-h-[calc(100vh-0px)] items-center border-b border-border py-16 lg:py-0">
         <div className="mx-auto w-full max-w-6xl px-6">

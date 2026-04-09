@@ -32,7 +32,7 @@ export default async function AppLayout({
   return (
     <>
       <Header user={user} userId={user.id ?? ''} pendingRequestCount={pendingCount} />
-      <main className="flex-1 overflow-x-hidden overflow-y-auto pb-16 lg:pb-0">{children}</main>
+      <main className="flex-1 pb-16 lg:pb-0">{children}</main>
       <MobileNav />
     </>
   );
