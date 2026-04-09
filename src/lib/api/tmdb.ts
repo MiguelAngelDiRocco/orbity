@@ -176,6 +176,46 @@ export async function getTVGenres(): Promise<TMDBGenre[]> {
   return data.genres;
 }
 
+// ─── Watch providers ─────────────────────────────────────────────────────────
+
+type WatchProviderRaw = {
+  provider_id: number;
+  provider_name: string;
+  logo_path: string;
+};
+
+type WatchProvidersResponse = {
+  results?: {
+    AR?: { flatrate?: WatchProviderRaw[] };
+    US?: { flatrate?: WatchProviderRaw[] };
+  };
+};
+
+export type WatchProvider = {
+  id: number;
+  name: string;
+  logoUrl: string;
+};
+
+export async function getWatchProviders(
+  id: number,
+  mediaType: 'tv' | 'movie',
+): Promise<WatchProvider[]> {
+  const path = mediaType === 'tv' ? `/tv/${id}/watch/providers` : `/movie/${id}/watch/providers`;
+  try {
+    const data = await tmdbFetch<WatchProvidersResponse>(path, {}, 86400);
+    const region = data.results?.AR ?? data.results?.US;
+    if (!region) return [];
+    return (region.flatrate ?? []).map((p) => ({
+      id: p.provider_id,
+      name: p.provider_name,
+      logoUrl: `https://image.tmdb.org/t/p/original${p.logo_path}`,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 // ─── Normalised exports ───────────────────────────────────────────────────────
 
 export function normaliseMovie(m: TMDBMovie) {

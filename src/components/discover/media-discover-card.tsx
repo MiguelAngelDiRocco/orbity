@@ -1,6 +1,13 @@
+'use client';
+
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Star } from 'lucide-react';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type WatchProvider = { id: number; name: string; logoUrl: string };
 
 type Props = {
   id: number;
@@ -15,7 +22,14 @@ type Props = {
   userId: string | null;
 };
 
+// ─── Module-level providers cache ────────────────────────────────────────────
+
+const providersCache = new Map<string, WatchProvider[]>();
+
+// ─── Component ───────────────────────────────────────────────────────────────
+
 export function MediaDiscoverCard({
+  id,
   title,
   year,
   posterUrl,
@@ -28,9 +42,32 @@ export function MediaDiscoverCard({
 }: Props) {
   const addHref = userId ? null : registerHref;
   const typeLabel = mediaType === 'movie' ? 'Película' : 'Serie';
+  const jwLink = `https://www.justwatch.com/ar/buscar?q=${encodeURIComponent(title)}`;
+
+  // null = not yet fetched, [] = no providers, [...] = has providers
+  const [providers, setProviders] = useState<WatchProvider[] | null>(null);
+
+  function handleMouseEnter() {
+    const key = `${mediaType}-${id}`;
+    const cached = providersCache.get(key);
+    if (cached !== undefined) {
+      setProviders(cached);
+      return;
+    }
+    fetch(`/api/providers?id=${id}&type=${mediaType}`)
+      .then((res) => res.json())
+      .then((data: WatchProvider[]) => {
+        providersCache.set(key, data);
+        setProviders(data);
+      })
+      .catch(() => {
+        providersCache.set(key, []);
+        setProviders([]);
+      });
+  }
 
   return (
-    <div className="group relative w-[130px] shrink-0 sm:w-40">
+    <div className="group relative w-[130px] shrink-0 sm:w-40" onMouseEnter={handleMouseEnter}>
       <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg border border-border bg-muted transition-transform duration-200 group-hover:scale-[1.03] group-hover:shadow-lg group-hover:z-10">
         {/* Poster */}
         {posterUrl ? (
@@ -47,7 +84,7 @@ export function MediaDiscoverCard({
           </div>
         )}
 
-        {/* Bottom gradient overlay with title / year / rating */}
+        {/* Bottom gradient overlay: title / year / rating */}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2 pt-10">
           <p className="truncate text-xs font-medium leading-snug text-white" title={title}>
             {title}
@@ -90,15 +127,51 @@ export function MediaDiscoverCard({
           {typeLabel}
         </span>
 
-        {/* Hover overlay with + Agregar */}
-        <div className="absolute inset-0 flex items-center justify-center bg-background/70 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+        {/* Hover overlay: providers + Agregar */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/70 p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+          {/* Skeleton while fetching */}
+          {providers === null && (
+            <div className="flex gap-1">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-5 w-5 animate-pulse rounded-sm bg-muted/60" />
+              ))}
+            </div>
+          )}
+
+          {/* Provider logos */}
+          {providers !== null && providers.length > 0 && (
+            <div className="flex flex-wrap justify-center gap-1">
+              {providers.slice(0, 4).map((p) => (
+                <a
+                  key={p.id}
+                  href={jwLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={p.name}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Image
+                    src={p.logoUrl}
+                    alt={p.name}
+                    width={20}
+                    height={20}
+                    className="rounded-sm"
+                  />
+                </a>
+              ))}
+              {providers.length > 4 && (
+                <span className="self-center font-mono text-[10px] text-foreground/60">
+                  +{providers.length - 4} más
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* + Agregar */}
           <Link
             href={addHref ?? registerHref}
             className="rounded-md px-3 py-1.5 font-mono text-xs font-medium transition-colors"
-            style={{
-              backgroundColor: 'var(--color-amber)',
-              color: 'black',
-            }}
+            style={{ backgroundColor: 'var(--color-amber)', color: 'black' }}
           >
             + Agregar
           </Link>
