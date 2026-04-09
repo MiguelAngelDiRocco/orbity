@@ -4,6 +4,46 @@ import { useState } from 'react';
 import Image from 'next/image';
 import type { LoLMatchRecord } from '@/lib/actions/riot';
 
+// ─── LoL palette ─────────────────────────────────────────────────────────────
+
+const C = {
+  bgPanel: '#010A13',
+  bgSurface: '#0A1628',
+  borderGold: 'rgba(200, 170, 110, 0.3)',
+  gold: '#C8AA6E',
+  teal: '#0BC4B8',
+  win: '#0BC4B8',
+  loss: '#C84B4B',
+  text: '#F0E6D2',
+  textMuted: '#A0916D',
+} as const;
+
+const TIER_BG: Record<string, string> = {
+  IRON: '#4A3728',
+  BRONZE: '#8C5E3C',
+  SILVER: '#8B9BB4',
+  GOLD: '#C8AA6E',
+  PLATINUM: '#4FC4CF',
+  EMERALD: '#52BF72',
+  DIAMOND: '#9B9BDF',
+  MASTER: '#C44FBF',
+  GRANDMASTER: '#C44FBF',
+  CHALLENGER: '#C44FBF',
+};
+
+const TIER_EMOJI: Record<string, string> = {
+  IRON: '⚫',
+  BRONZE: '🟤',
+  SILVER: '⚪',
+  GOLD: '🟡',
+  PLATINUM: '🩵',
+  EMERALD: '💚',
+  DIAMOND: '💎',
+  MASTER: '🟣',
+  GRANDMASTER: '🔴',
+  CHALLENGER: '🔵',
+};
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type Mastery = {
@@ -33,55 +73,7 @@ export type RiotPanelData = {
   stats: GameStat[];
 };
 
-// ─── Tier config ──────────────────────────────────────────────────────────────
-
-const TIER_COLOR: Record<string, string> = {
-  IRON: '#6b7280',
-  BRONZE: '#b45309',
-  SILVER: '#94a3b8',
-  GOLD: '#d97706',
-  PLATINUM: '#0d9488',
-  EMERALD: '#16a34a',
-  DIAMOND: '#3b82f6',
-  MASTER: '#9333ea',
-  GRANDMASTER: '#ef4444',
-  CHALLENGER: '#06b6d4',
-};
-
-const TIER_EMOJI: Record<string, string> = {
-  IRON: '⚫',
-  BRONZE: '🟤',
-  SILVER: '⚪',
-  GOLD: '🟡',
-  PLATINUM: '🩵',
-  EMERALD: '💚',
-  DIAMOND: '💎',
-  MASTER: '🟣',
-  GRANDMASTER: '🔴',
-  CHALLENGER: '🔵',
-};
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function formatPts(pts: number): string {
-  if (pts >= 1000) return `${Math.floor(pts / 1000)}K pts`;
-  return `${pts} pts`;
-}
-
-// Static map so Tailwind JIT sees the full class names at build time
-const MASTERY_LEVEL_CLASS: Record<number, string> = {
-  7: 'text-amber-400',
-  6: 'text-purple-400',
-  5: 'text-red-400',
-};
-
-function masteryLevelClass(level: number): string {
-  return MASTERY_LEVEL_CLASS[level] ?? 'text-muted-foreground';
-}
-
-function profileIconUrl(iconId: number): string {
-  return `https://ddragon.leagueoflegends.com/cdn/14.8.1/img/profileicon/${iconId}.png`;
-}
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -89,232 +81,389 @@ function formatDuration(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+function formatPts(pts: number): string {
+  if (pts >= 1000) return `${Math.floor(pts / 1000)}K`;
+  return String(pts);
+}
+
+function formatDmg(dmg: number): string {
+  if (dmg >= 1000) return `${(dmg / 1000).toFixed(1)}K`;
+  return String(dmg);
+}
+
+function kdaRatio(k: number, d: number, a: number): string {
+  if (d === 0) return 'Perfect';
+  return ((k + a) / d).toFixed(1);
+}
+
 const QUEUE_LABEL: Record<number, string> = {
-  420: 'Ranked',
-  440: 'Flex',
-  430: 'Normal',
-  400: 'Normal',
+  420: 'RANKED',
+  440: 'FLEX',
+  430: 'NORMAL',
+  400: 'NORMAL',
   450: 'ARAM',
-  1700: 'Arena',
-  490: 'Normal',
+  1700: 'ARENA',
+  490: 'NORMAL',
 };
 
 function queueLabel(queueId: number, gameMode: string): string {
   return QUEUE_LABEL[queueId] ?? gameMode;
 }
 
-// ─── Shared sub-components ────────────────────────────────────────────────────
-
-function SummonerHeader({
-  gameName,
-  tagLine,
-  profileIconId,
-  summonerLevel,
-  fallbackIcon,
-}: {
-  gameName: string;
-  tagLine: string;
-  profileIconId: number | null;
-  summonerLevel: number | null;
-  fallbackIcon: string;
-}) {
-  return (
-    <div className="mb-4 flex items-center gap-3">
-      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-muted">
-        {profileIconId != null ? (
-          <Image
-            src={profileIconUrl(profileIconId)}
-            alt="Profile icon"
-            fill
-            className="object-cover"
-            sizes="48px"
-          />
-        ) : (
-          <span className="flex h-full w-full items-center justify-center text-xl">
-            {fallbackIcon}
-          </span>
-        )}
-      </div>
-      <div className="min-w-0">
-        <p className="truncate text-sm text-muted-foreground">
-          {gameName}
-          <span className="opacity-60">#{tagLine}</span>
-        </p>
-        {summonerLevel != null && (
-          <p className="font-mono text-base font-semibold text-primary">Nivel {summonerLevel}</p>
-        )}
-      </div>
-    </div>
-  );
+function profileIconUrl(iconId: number): string {
+  return `https://ddragon.leagueoflegends.com/cdn/14.8.1/img/profileicon/${iconId}.png`;
 }
 
-function RankedSection({
-  tier,
-  rank,
-  lp,
-  wins,
-  losses,
-}: {
-  tier: string | null;
-  rank: string | null;
-  lp: number | null;
-  wins: number | null;
-  losses: number | null;
-}) {
-  const total = (wins ?? 0) + (losses ?? 0);
-  const winRate = total > 0 ? Math.round(((wins ?? 0) / total) * 100) : null;
-  const color = tier ? (TIER_COLOR[tier] ?? '#6b7280') : null;
+// ─── Rank badge ───────────────────────────────────────────────────────────────
 
-  if (!tier) {
-    return <p className="mb-4 text-sm text-muted-foreground">Sin partidas clasificatorias</p>;
-  }
-
+function RankBadge({ tier, rank, lp }: { tier: string; rank: string | null; lp: number | null }) {
+  const bg = TIER_BG[tier] ?? '#4A4A4A';
+  const emoji = TIER_EMOJI[tier] ?? '⚫';
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
-      <span className="text-xl">{TIER_EMOJI[tier] ?? '⚫'}</span>
-      <span className="font-display text-lg font-semibold" style={{ color: color ?? undefined }}>
+    <div
+      className="inline-flex items-center gap-1.5 rounded px-2.5 py-1"
+      style={{
+        background: `linear-gradient(135deg, ${bg}60, ${bg}20)`,
+        border: `1px solid ${bg}80`,
+      }}
+    >
+      <span className="text-sm">{emoji}</span>
+      <span
+        className="font-display text-xs font-bold uppercase"
+        style={{ color: C.text, letterSpacing: '0.05em' }}
+      >
         {tier} {rank ?? ''}
       </span>
-      {lp != null && <span className="font-mono text-sm font-medium text-primary">{lp} LP</span>}
-      {winRate != null && (
-        <span className="font-mono text-sm text-muted-foreground">
-          {wins}V / {losses}D · <span className="font-semibold text-foreground">{winRate}%</span>
+      {lp != null && (
+        <span className="font-mono text-xs" style={{ color: C.gold }}>
+          · {lp} LP
         </span>
       )}
     </div>
   );
 }
 
-function QuickStats({ wins, losses }: { wins: number | null; losses: number | null }) {
+// ─── Summoner profile (left column top) ──────────────────────────────────────
+
+function SummonerProfile({
+  gameName,
+  tagLine,
+  profileIconId,
+  summonerLevel,
+  rankedTier,
+  rankedRank,
+  rankedLP,
+  wins,
+  losses,
+}: {
+  gameName: string;
+  tagLine: string;
+  profileIconId: number | null;
+  summonerLevel: number | null;
+  rankedTier: string | null;
+  rankedRank: string | null;
+  rankedLP: number | null;
+  wins: number | null;
+  losses: number | null;
+}) {
   const total = (wins ?? 0) + (losses ?? 0);
   const winRate = total > 0 ? Math.round(((wins ?? 0) / total) * 100) : null;
 
-  if (wins == null && losses == null) return null;
-
   return (
-    <div className="mb-4 flex gap-3">
-      <div className="flex flex-1 flex-col items-center rounded-lg border border-border bg-muted/40 py-2">
-        <span className="font-mono text-lg font-semibold text-emerald-500">{wins ?? 0}</span>
-        <span className="text-[10px] text-muted-foreground">Victorias</span>
+    <div className="space-y-2.5">
+      <div className="flex items-center gap-3">
+        <div
+          className="relative shrink-0 overflow-hidden rounded-full"
+          style={{ width: 52, height: 52, border: `2px solid ${C.gold}` }}
+        >
+          {profileIconId != null ? (
+            <Image
+              src={profileIconUrl(profileIconId)}
+              alt="Profile icon"
+              fill
+              className="object-cover"
+              sizes="52px"
+            />
+          ) : (
+            <span
+              className="flex h-full w-full items-center justify-center text-xl"
+              style={{ background: C.bgSurface }}
+            >
+              ⚔️
+            </span>
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="truncate font-display text-sm font-semibold" style={{ color: C.text }}>
+            {gameName}
+            <span style={{ color: C.textMuted }}>#{tagLine}</span>
+          </p>
+          {summonerLevel != null && (
+            <p className="font-mono text-sm font-semibold" style={{ color: C.gold }}>
+              Nivel {summonerLevel}
+            </p>
+          )}
+        </div>
       </div>
-      <div className="flex flex-1 flex-col items-center rounded-lg border border-border bg-muted/40 py-2">
-        <span className="font-mono text-lg font-semibold text-red-400">{losses ?? 0}</span>
-        <span className="text-[10px] text-muted-foreground">Derrotas</span>
-      </div>
-      <div className="flex flex-1 flex-col items-center rounded-lg border border-border bg-muted/40 py-2">
-        <span className="font-mono text-lg font-semibold text-primary">
-          {winRate != null ? `${winRate}%` : '—'}
-        </span>
-        <span className="text-[10px] text-muted-foreground">Win Rate</span>
-      </div>
+
+      {rankedTier ? (
+        <RankBadge tier={rankedTier} rank={rankedRank} lp={rankedLP} />
+      ) : (
+        <p className="text-xs" style={{ color: C.textMuted }}>
+          Sin partidas clasificatorias
+        </p>
+      )}
+
+      {winRate != null && (
+        <p className="font-mono text-xs" style={{ color: C.textMuted }}>
+          {wins}V · {losses}D · <span style={{ color: C.text }}>{winRate}%</span> WR
+        </p>
+      )}
     </div>
   );
 }
 
-function MasteryList({
-  masteries,
-  label,
-  emptyIcon,
-}: {
-  masteries: Mastery[];
-  label: string;
-  emptyIcon: string;
-}) {
+// ─── Champion mastery list ────────────────────────────────────────────────────
+
+function MasterySection({ masteries, label }: { masteries: Mastery[]; label: string }) {
   if (masteries.length === 0) return null;
 
   return (
-    <div>
-      <p className="mb-2 text-xs font-medium text-muted-foreground">{label}</p>
-      <div className="space-y-2">
-        {masteries.slice(0, 5).map((m) => (
-          <div key={m.championId} className="flex items-center gap-3">
-            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-muted">
-              {m.championImg ? (
-                <Image
-                  src={m.championImg}
-                  alt={m.championName}
-                  fill
-                  className="object-cover"
-                  sizes="48px"
-                />
-              ) : (
-                <span className="flex h-full w-full items-center justify-center text-lg">
-                  {emptyIcon}
-                </span>
-              )}
+    <div className="mt-4">
+      <p className="mb-2 text-[10px] uppercase tracking-widest" style={{ color: C.textMuted }}>
+        {label}
+      </p>
+      <div className="space-y-1.5">
+        {masteries.slice(0, 5).map((m) => {
+          const levelEmoji =
+            m.masteryLevel >= 7
+              ? '🟡'
+              : m.masteryLevel === 6
+                ? '🟣'
+                : m.masteryLevel === 5
+                  ? '🔴'
+                  : '⚪';
+          const hasBorder = m.masteryLevel >= 7;
+          return (
+            <div key={m.championId} className="flex items-center gap-2">
+              <div
+                className="relative shrink-0 overflow-hidden rounded"
+                style={{
+                  width: 40,
+                  height: 40,
+                  border: hasBorder ? `1px solid ${C.gold}` : `1px solid ${C.borderGold}`,
+                }}
+              >
+                {m.championImg ? (
+                  <Image
+                    src={m.championImg}
+                    alt={m.championName}
+                    fill
+                    className="object-cover"
+                    sizes="40px"
+                  />
+                ) : (
+                  <span
+                    className="flex h-full w-full items-center justify-center text-sm"
+                    style={{ background: C.bgSurface }}
+                  >
+                    ⚔️
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium" style={{ color: C.text }}>
+                  {m.championName}
+                </p>
+                <p className="font-mono text-[10px]" style={{ color: C.textMuted }}>
+                  {levelEmoji} {formatPts(m.masteryPoints)} pts
+                </p>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{m.championName}</p>
-              <p className="font-mono text-[10px]">
-                <span className={masteryLevelClass(m.masteryLevel)}>Nv.{m.masteryLevel}</span>
-                <span className="text-muted-foreground"> · {formatPts(m.masteryPoints)}</span>
-              </p>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
 }
 
-function MatchHistory({ matches }: { matches: LoLMatchRecord[] }) {
-  if (matches.length === 0) {
-    return (
-      <div>
-        <p className="mb-2 text-xs font-medium text-muted-foreground">Últimas partidas</p>
-        <p className="text-xs text-muted-foreground">
-          Sin partidas recientes. Sincronizá tu cuenta.
-        </p>
+// ─── Match card (expandable) ──────────────────────────────────────────────────
+
+function MatchCard({
+  match,
+  isExpanded,
+  onToggle,
+}: {
+  match: LoLMatchRecord;
+  isExpanded: boolean;
+  onToggle: () => void;
+}) {
+  const kda = kdaRatio(match.kills, match.deaths, match.assists);
+  const items = match.items ?? [];
+
+  return (
+    <div className="overflow-hidden rounded" style={{ border: `1px solid ${C.borderGold}` }}>
+      {/* Main row */}
+      <div
+        className="flex cursor-pointer items-center gap-2 px-3 py-2 transition-colors hover:brightness-110"
+        style={{
+          background: match.win ? 'rgba(11,196,184,0.05)' : 'rgba(200,75,75,0.05)',
+          borderLeft: `3px solid ${match.win ? C.win : C.loss}`,
+        }}
+        onClick={onToggle}
+      >
+        {/* Champion image */}
+        <div
+          className="relative shrink-0 overflow-hidden rounded"
+          style={{ width: 44, height: 44, border: `1px solid ${C.borderGold}` }}
+        >
+          {match.championImg ? (
+            <Image
+              src={match.championImg}
+              alt={match.championName}
+              fill
+              className="object-cover"
+              sizes="44px"
+            />
+          ) : (
+            <span
+              className="flex h-full w-full items-center justify-center text-sm"
+              style={{ background: C.bgSurface }}
+            >
+              ⚔️
+            </span>
+          )}
+        </div>
+
+        {/* Result + KDA */}
+        <div className="min-w-0 flex-1">
+          <div className="mb-0.5 flex items-center gap-2">
+            <span
+              className="font-display text-[11px] font-bold uppercase"
+              style={{ color: match.win ? C.win : C.loss, letterSpacing: '0.05em' }}
+            >
+              {match.win ? 'Victoria' : 'Derrota'}
+            </span>
+            <span
+              className="rounded-full px-1.5 py-0.5 font-mono text-[9px]"
+              style={{
+                background: C.bgSurface,
+                color: C.textMuted,
+                border: `1px solid ${C.borderGold}`,
+              }}
+            >
+              {queueLabel(match.queueId, match.gameMode)}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs">
+              <span style={{ color: C.text }}>{match.kills}</span>
+              <span style={{ color: C.textMuted }}> / </span>
+              <span style={{ color: C.loss }}>{match.deaths}</span>
+              <span style={{ color: C.textMuted }}> / </span>
+              <span style={{ color: C.text }}>{match.assists}</span>
+            </span>
+            <span className="font-mono text-[10px]" style={{ color: C.gold }}>
+              {kda === 'Perfect' ? '∞' : kda} KDA
+            </span>
+          </div>
+        </div>
+
+        {/* Duration + toggle */}
+        <div className="shrink-0 text-right">
+          <p className="font-mono text-xs" style={{ color: C.textMuted }}>
+            {formatDuration(match.duration)}
+          </p>
+          <p className="text-[10px]" style={{ color: isExpanded ? C.gold : C.textMuted }}>
+            {isExpanded ? '▲' : '▼'}
+          </p>
+        </div>
       </div>
-    );
-  }
+
+      {/* Expanded details */}
+      {isExpanded && (
+        <div
+          className="px-3 py-2"
+          style={{
+            background: C.bgSurface,
+            borderLeft: `3px solid ${match.win ? C.win : C.loss}`,
+            borderTop: `1px solid ${C.borderGold}`,
+          }}
+        >
+          {/* Items */}
+          <div className="mb-2 flex gap-1">
+            {[0, 1, 2, 3, 4, 5].map((i) => {
+              const itemId = items[i] ?? 0;
+              return (
+                <div
+                  key={i}
+                  className="overflow-hidden rounded"
+                  style={{
+                    width: 28,
+                    height: 28,
+                    background: C.bgPanel,
+                    border: `1px solid ${C.borderGold}`,
+                  }}
+                >
+                  {itemId > 0 && (
+                    <Image
+                      src={`https://ddragon.leagueoflegends.com/cdn/14.8.1/img/item/${itemId}.png`}
+                      alt={`Item ${itemId}`}
+                      width={28}
+                      height={28}
+                      className="object-cover"
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* CS + Damage */}
+          <div className="flex gap-4">
+            {match.cs != null && (
+              <span className="font-mono text-[10px]" style={{ color: C.textMuted }}>
+                CS: <span style={{ color: C.text }}>{match.cs}</span>
+              </span>
+            )}
+            {match.damageDealt != null && (
+              <span className="font-mono text-[10px]" style={{ color: C.textMuted }}>
+                Daño: <span style={{ color: C.text }}>{formatDmg(match.damageDealt)}</span>
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Match history section ────────────────────────────────────────────────────
+
+function MatchHistorySection({ matches }: { matches: LoLMatchRecord[] }) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   return (
     <div>
-      <p className="mb-2 text-xs font-medium text-muted-foreground">Últimas partidas</p>
-      <div className="space-y-1">
-        {matches.map((m) => (
-          <div
-            key={m.matchId}
-            className={[
-              'flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60',
-              m.win ? 'bg-emerald-500/5' : 'bg-red-500/5',
-            ].join(' ')}
-          >
-            <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-muted">
-              {m.championImg ? (
-                <Image
-                  src={m.championImg}
-                  alt={m.championName}
-                  fill
-                  className="object-cover"
-                  sizes="32px"
-                />
-              ) : (
-                <span className="flex h-full w-full items-center justify-center text-sm">⚔️</span>
-              )}
-            </div>
-            <span className="w-16 shrink-0 truncate text-sm font-medium leading-none">
-              {m.championName}
-            </span>
-            <span
-              className="w-14 shrink-0 text-xs font-medium"
-              style={{ color: m.win ? '#4ADE80' : '#F87171' }}
-            >
-              {m.win ? 'Victoria' : 'Derrota'}
-            </span>
-            <span className="font-mono text-xs text-foreground">
-              {m.kills}/{m.deaths}/{m.assists}
-            </span>
-            <span className="font-mono text-xs text-muted-foreground">
-              {formatDuration(m.duration)}
-            </span>
-            <span className="ml-auto shrink-0 rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
-              {queueLabel(m.queueId, m.gameMode)}
-            </span>
-          </div>
-        ))}
-      </div>
+      <p className="mb-3 text-[10px] uppercase tracking-widest" style={{ color: C.textMuted }}>
+        Últimas Partidas
+      </p>
+      {matches.length === 0 ? (
+        <p className="text-xs" style={{ color: C.textMuted }}>
+          Sin partidas recientes. Sincronizá tu cuenta.
+        </p>
+      ) : (
+        <div className="max-h-[420px] space-y-1.5 overflow-y-auto pr-1">
+          {matches.map((m) => (
+            <MatchCard
+              key={m.matchId}
+              match={m}
+              isExpanded={expandedId === m.matchId}
+              onToggle={() => setExpandedId((prev) => (prev === m.matchId ? null : m.matchId))}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -331,25 +480,32 @@ function LolTab({
   tagLine: string;
 }) {
   return (
-    <div>
-      <SummonerHeader
-        gameName={gameName}
-        tagLine={tagLine}
-        profileIconId={stat.profileIconId}
-        summonerLevel={stat.summonerLevel}
-        fallbackIcon="⚔️"
+    <div className="flex min-h-0 gap-0">
+      {/* Left column — profile + masteries */}
+      <div className="w-[38%] shrink-0 pr-4">
+        <SummonerProfile
+          gameName={gameName}
+          tagLine={tagLine}
+          profileIconId={stat.profileIconId}
+          summonerLevel={stat.summonerLevel}
+          rankedTier={stat.rankedTier}
+          rankedRank={stat.rankedRank}
+          rankedLP={stat.rankedLP}
+          wins={stat.wins}
+          losses={stat.losses}
+        />
+        <MasterySection masteries={stat.masteries} label="Maestría" />
+      </div>
+
+      {/* Divider */}
+      <div
+        className="mx-1 shrink-0 self-stretch"
+        style={{ width: 1, background: 'rgba(200,170,110,0.2)' }}
       />
-      <RankedSection
-        tier={stat.rankedTier}
-        rank={stat.rankedRank}
-        lp={stat.rankedLP}
-        wins={stat.wins}
-        losses={stat.losses}
-      />
-      <QuickStats wins={stat.wins} losses={stat.losses} />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <MasteryList masteries={stat.masteries} label="Maestría de campeones" emptyIcon="⚔️" />
-        <MatchHistory matches={stat.recentMatches} />
+
+      {/* Right column — match history */}
+      <div className="min-w-0 flex-1 pl-4">
+        <MatchHistorySection matches={stat.recentMatches} />
       </div>
     </div>
   );
@@ -364,24 +520,61 @@ function TftTab({
   gameName: string;
   tagLine: string;
 }) {
+  const total = (stat.wins ?? 0) + (stat.losses ?? 0);
+  const winRate = total > 0 ? Math.round(((stat.wins ?? 0) / total) * 100) : null;
+
   return (
-    <div>
-      <SummonerHeader
-        gameName={gameName}
-        tagLine={tagLine}
-        profileIconId={stat.profileIconId}
-        summonerLevel={stat.summonerLevel}
-        fallbackIcon="🃏"
-      />
-      <RankedSection
-        tier={stat.rankedTier}
-        rank={stat.rankedRank}
-        lp={stat.rankedLP}
-        wins={stat.wins}
-        losses={stat.losses}
-      />
-      <QuickStats wins={stat.wins} losses={stat.losses} />
-      <MasteryList masteries={stat.masteries} label="Unidades más usadas" emptyIcon="🃏" />
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <div
+          className="relative shrink-0 overflow-hidden rounded-full"
+          style={{ width: 52, height: 52, border: `2px solid ${C.gold}` }}
+        >
+          {stat.profileIconId != null ? (
+            <Image
+              src={profileIconUrl(stat.profileIconId)}
+              alt="Profile icon"
+              fill
+              className="object-cover"
+              sizes="52px"
+            />
+          ) : (
+            <span
+              className="flex h-full w-full items-center justify-center text-xl"
+              style={{ background: C.bgSurface }}
+            >
+              🃏
+            </span>
+          )}
+        </div>
+        <div>
+          <p className="font-display text-sm font-semibold" style={{ color: C.text }}>
+            {gameName}
+            <span style={{ color: C.textMuted }}>#{tagLine}</span>
+          </p>
+          {stat.summonerLevel != null && (
+            <p className="font-mono text-sm font-semibold" style={{ color: C.gold }}>
+              Nivel {stat.summonerLevel}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {stat.rankedTier ? (
+        <RankBadge tier={stat.rankedTier} rank={stat.rankedRank} lp={stat.rankedLP} />
+      ) : (
+        <p className="text-xs" style={{ color: C.textMuted }}>
+          Sin partidas clasificatorias
+        </p>
+      )}
+
+      {winRate != null && (
+        <p className="font-mono text-xs" style={{ color: C.textMuted }}>
+          {stat.wins}V · {stat.losses}D · <span style={{ color: C.text }}>{winRate}%</span> WR
+        </p>
+      )}
+
+      <MasterySection masteries={stat.masteries} label="Unidades" />
     </div>
   );
 }
@@ -391,13 +584,15 @@ function ValTab({ gameName, tagLine }: { gameName: string; tagLine: string }) {
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <span className="text-xl">🎯</span>
-        <p className="font-mono text-sm text-muted-foreground">
+        <p className="font-mono text-sm" style={{ color: C.textMuted }}>
           {gameName}
           <span className="opacity-60">#{tagLine}</span>
         </p>
       </div>
-      <p className="text-sm font-medium text-foreground">Estadísticas de Valorant próximamente</p>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm font-medium" style={{ color: C.text }}>
+        Estadísticas de Valorant próximamente
+      </p>
+      <p className="text-xs" style={{ color: C.textMuted }}>
         La API de Valorant requiere permisos adicionales actualmente en revisión
       </p>
     </div>
@@ -406,43 +601,55 @@ function ValTab({ gameName, tagLine }: { gameName: string; tagLine: string }) {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-const GAME_CONFIG: Record<string, { label: string; emoji: string }> = {
-  lol: { label: 'LoL', emoji: '⚔️' },
-  tft: { label: 'TFT', emoji: '🃏' },
-  valorant: { label: 'Valorant', emoji: '🎯' },
+const GAME_CONFIG: Record<string, { label: string; fullName: string; emoji: string }> = {
+  lol: { label: 'LoL', fullName: 'League of Legends', emoji: '⚔️' },
+  tft: { label: 'TFT', fullName: 'Teamfight Tactics', emoji: '🃏' },
+  valorant: { label: 'Valorant', fullName: 'Valorant', emoji: '🎯' },
 };
 
 const GAME_ORDER = ['lol', 'valorant', 'tft'];
 
 export function RiotDashboardPanel({ data }: { data: RiotPanelData }) {
   const statByGame = Object.fromEntries(data.stats.map((s) => [s.game, s]));
-
-  // LoL/TFT only shown when data exists; Valorant always shown
   const tabs = GAME_ORDER.filter((g) => g === 'valorant' || statByGame[g] != null);
 
   const [activeTab, setActiveTab] = useState(tabs[0] ?? 'valorant');
+  const activeCfg = GAME_CONFIG[activeTab];
 
   if (tabs.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm" style={{ color: C.textMuted }}>
         Ningún juego de Riot detectado. Intentá sincronizar de nuevo.
       </p>
     );
   }
 
   return (
-    <div className="rounded-lg border border-border bg-card p-5">
-      {/* Header */}
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <div>
-          <h3 className="font-display text-base font-[600]">Riot Games</h3>
-          <p className="font-mono text-xs text-muted-foreground">
-            {data.gameName}
-            <span className="opacity-60">#{data.tagLine}</span>
-          </p>
+    <div
+      className="overflow-hidden rounded-xl"
+      style={{
+        background: C.bgPanel,
+        border: `1px solid ${C.borderGold}`,
+        boxShadow: 'inset 0 0 60px rgba(200,170,110,0.03)',
+      }}
+    >
+      {/* Panel header */}
+      <div
+        className="flex items-center justify-between px-5 py-3"
+        style={{ borderBottom: `1px solid ${C.borderGold}` }}
+      >
+        <div className="flex items-center gap-2">
+          <span className="text-lg">{activeCfg?.emoji}</span>
+          <h3
+            className="font-display font-bold uppercase"
+            style={{ color: C.gold, letterSpacing: '0.15em', fontSize: 13 }}
+          >
+            {activeCfg?.fullName ?? activeTab}
+          </h3>
         </div>
-        {/* Game tabs */}
-        <div className="flex gap-1">
+
+        {/* Tabs */}
+        <div className="flex">
           {tabs.map((game) => {
             const cfg = GAME_CONFIG[game];
             const isActive = game === activeTab;
@@ -450,12 +657,12 @@ export function RiotDashboardPanel({ data }: { data: RiotPanelData }) {
               <button
                 key={game}
                 onClick={() => setActiveTab(game)}
-                className={[
-                  'rounded-lg px-3 py-1.5 font-mono text-xs font-medium transition-colors',
-                  isActive
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                ].join(' ')}
+                className="px-3 py-2 font-mono text-xs font-medium transition-colors"
+                style={{
+                  color: isActive ? C.gold : C.textMuted,
+                  borderBottom: isActive ? `2px solid ${C.gold}` : '2px solid transparent',
+                  background: 'transparent',
+                }}
               >
                 {cfg?.emoji} {cfg?.label ?? game}
               </button>
@@ -465,13 +672,15 @@ export function RiotDashboardPanel({ data }: { data: RiotPanelData }) {
       </div>
 
       {/* Tab content */}
-      {activeTab === 'lol' && statByGame['lol'] && (
-        <LolTab stat={statByGame['lol']} gameName={data.gameName} tagLine={data.tagLine} />
-      )}
-      {activeTab === 'tft' && statByGame['tft'] && (
-        <TftTab stat={statByGame['tft']} gameName={data.gameName} tagLine={data.tagLine} />
-      )}
-      {activeTab === 'valorant' && <ValTab gameName={data.gameName} tagLine={data.tagLine} />}
+      <div className="p-5">
+        {activeTab === 'lol' && statByGame['lol'] && (
+          <LolTab stat={statByGame['lol']} gameName={data.gameName} tagLine={data.tagLine} />
+        )}
+        {activeTab === 'tft' && statByGame['tft'] && (
+          <TftTab stat={statByGame['tft']} gameName={data.gameName} tagLine={data.tagLine} />
+        )}
+        {activeTab === 'valorant' && <ValTab gameName={data.gameName} tagLine={data.tagLine} />}
+      </div>
     </div>
   );
 }

@@ -31,6 +31,9 @@ export type LoLMatchRecord = {
   gameMode: string;
   queueId: number;
   timestamp: number;
+  items?: number[]; // item0..item5
+  cs?: number;
+  damageDealt?: number;
 };
 
 // ─── Result types ─────────────────────────────────────────────────────────────
@@ -117,6 +120,9 @@ export async function syncRiotData(userId: string): Promise<RiotSyncResult> {
         gameMode: match.info.gameMode,
         queueId: match.info.queueId,
         timestamp: match.info.gameStartTimestamp,
+        items: [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5],
+        cs: p.totalMinionsKilled,
+        damageDealt: p.totalDamageDealtToChampions,
       });
     }
 
