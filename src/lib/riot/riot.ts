@@ -186,8 +186,21 @@ export type LolMatchResponse = {
   };
 };
 
-export async function getLolMatch(matchId: string): Promise<LolMatchResponse> {
-  return riotFetch<LolMatchResponse>(AMERICAS, `/lol/match/v5/matches/${matchId}`);
+export async function getLolMatch(matchId: string): Promise<LolMatchResponse | null> {
+  const key = getKey();
+  if (!key) return null;
+  try {
+    const res = await fetch(`${AMERICAS}/lol/match/v5/matches/${matchId}`, {
+      headers: { 'X-Riot-Token': key },
+      next: { revalidate: 0 },
+    });
+    if (!res.ok) return null;
+    const text = await res.text();
+    if (!text) return null;
+    return JSON.parse(text) as LolMatchResponse;
+  } catch {
+    return null;
+  }
 }
 
 // ─── Valorant ─────────────────────────────────────────────────────────────────

@@ -135,7 +135,7 @@ export async function syncRiotData(userId: string): Promise<RiotSyncResult> {
         wins: ranked?.wins ?? null,
         losses: ranked?.losses ?? null,
         syncedAt: now,
-        recentMatchesJson: JSON.stringify(matchRecords),
+        recentMatchesJson: matchRecords.length > 0 ? JSON.stringify(matchRecords) : null,
       },
       update: {
         summonerName: summoner.name,
@@ -148,7 +148,7 @@ export async function syncRiotData(userId: string): Promise<RiotSyncResult> {
         wins: ranked?.wins ?? null,
         losses: ranked?.losses ?? null,
         syncedAt: now,
-        recentMatchesJson: JSON.stringify(matchRecords),
+        recentMatchesJson: matchRecords.length > 0 ? JSON.stringify(matchRecords) : null,
       },
     });
 
@@ -340,9 +340,15 @@ export async function getRiotStats(userId: string): Promise<RiotStatsResult> {
     stats: stats.map((s) => ({
       ...s,
       masteries: (masteriesByGame[s.game] ?? []).slice(0, 5),
-      recentMatches: s.recentMatchesJson
-        ? (JSON.parse(s.recentMatchesJson) as LoLMatchRecord[])
-        : [],
+      recentMatches: (() => {
+        try {
+          if (!s.recentMatchesJson) return [];
+          const parsed = JSON.parse(s.recentMatchesJson) as unknown;
+          return Array.isArray(parsed) ? (parsed as LoLMatchRecord[]) : [];
+        } catch {
+          return [];
+        }
+      })(),
     })),
   };
 }
