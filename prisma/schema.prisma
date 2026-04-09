@@ -487,9 +487,10 @@ model RiotGameStats {
   rankedTier      String?  // GOLD, PLATINUM, etc.
   rankedRank      String?  // I, II, III, IV
   rankedLP        Int?
-  wins            Int?
-  losses          Int?
-  syncedAt        DateTime
+  wins              Int?
+  losses            Int?
+  syncedAt          DateTime
+  recentMatchesJson String?  @db.Text
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

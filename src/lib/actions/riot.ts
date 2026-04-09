@@ -6,13 +6,32 @@ import {
   getLolSummoner,
   getLolRanked,
   getLolChampionMastery,
+  getLolMatchIds,
+  getLolMatch,
   getTftSummoner,
   getTftRanked,
   getTftChampionMastery,
   getValMatchList,
   getChampionData,
+  DDRAGON_BASE,
   RiotError,
 } from '@/lib/riot/riot';
+
+// ─── LoL match record (stored as JSON in recentMatchesJson) ──────────────────
+
+export type LoLMatchRecord = {
+  matchId: string;
+  win: boolean;
+  championName: string;
+  championImg: string;
+  kills: number;
+  deaths: number;
+  assists: number;
+  duration: number; // seconds
+  gameMode: string;
+  queueId: number;
+  timestamp: number;
+};
 
 // ─── Result types ─────────────────────────────────────────────────────────────
 
@@ -46,6 +65,7 @@ export type RiotStatsResult = {
       masteryLevel: number;
       masteryPoints: number;
     }>;
+    recentMatches: LoLMatchRecord[];
   }>;
 };
 
@@ -76,6 +96,30 @@ export async function syncRiotData(userId: string): Promise<RiotSyncResult> {
     const { summoner, ranked, masteries } = lolResult;
     gamesFound.push('lol');
 
+    // Fetch last 10 matches sequentially; failures are silently skipped
+    const matchRecords: LoLMatchRecord[] = [];
+    const matchIds = await getLolMatchIds(puuid, 10).catch(() => [] as string[]);
+    for (const matchId of matchIds) {
+      const match = await getLolMatch(matchId).catch(() => null);
+      if (!match) continue;
+      const p = match.info.participants.find((x) => x.puuid === puuid);
+      if (!p) continue;
+      const champ = championMap.get(p.championId);
+      matchRecords.push({
+        matchId,
+        win: p.win,
+        championName: p.championName,
+        championImg: champ?.imgUrl ?? `${DDRAGON_BASE}/img/champion/${p.championName}.png`,
+        kills: p.kills,
+        deaths: p.deaths,
+        assists: p.assists,
+        duration: match.info.gameDuration,
+        gameMode: match.info.gameMode,
+        queueId: match.info.queueId,
+        timestamp: match.info.gameStartTimestamp,
+      });
+    }
+
     await db.riotGameStats.upsert({
       where: { userId_game: { userId, game: 'lol' } },
       create: {
@@ -91,6 +135,7 @@ export async function syncRiotData(userId: string): Promise<RiotSyncResult> {
         wins: ranked?.wins ?? null,
         losses: ranked?.losses ?? null,
         syncedAt: now,
+        recentMatchesJson: JSON.stringify(matchRecords),
       },
       update: {
         summonerName: summoner.name,
@@ -103,6 +148,7 @@ export async function syncRiotData(userId: string): Promise<RiotSyncResult> {
         wins: ranked?.wins ?? null,
         losses: ranked?.losses ?? null,
         syncedAt: now,
+        recentMatchesJson: JSON.stringify(matchRecords),
       },
     });
 
@@ -294,6 +340,9 @@ export async function getRiotStats(userId: string): Promise<RiotStatsResult> {
     stats: stats.map((s) => ({
       ...s,
       masteries: (masteriesByGame[s.game] ?? []).slice(0, 5),
+      recentMatches: s.recentMatchesJson
+        ? (JSON.parse(s.recentMatchesJson) as LoLMatchRecord[])
+        : [],
     })),
   };
 }

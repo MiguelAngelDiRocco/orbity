@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import type { LoLMatchRecord } from '@/lib/actions/riot';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -23,6 +24,7 @@ type GameStat = {
   wins: number | null;
   losses: number | null;
   masteries: Mastery[];
+  recentMatches: LoLMatchRecord[];
 };
 
 export type RiotPanelData = {
@@ -79,6 +81,26 @@ function masteryLevelClass(level: number): string {
 
 function profileIconUrl(iconId: number): string {
   return `https://ddragon.leagueoflegends.com/cdn/14.8.1/img/profileicon/${iconId}.png`;
+}
+
+function formatDuration(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+const QUEUE_LABEL: Record<number, string> = {
+  420: 'Ranked',
+  440: 'Flex',
+  430: 'Normal',
+  400: 'Normal',
+  450: 'ARAM',
+  1700: 'Arena',
+  490: 'Normal',
+};
+
+function queueLabel(queueId: number, gameMode: string): string {
+  return QUEUE_LABEL[queueId] ?? gameMode;
 }
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
@@ -235,6 +257,68 @@ function MasteryList({
   );
 }
 
+function MatchHistory({ matches }: { matches: LoLMatchRecord[] }) {
+  if (matches.length === 0) {
+    return (
+      <div>
+        <p className="mb-2 text-xs font-medium text-muted-foreground">Últimas partidas</p>
+        <p className="text-xs text-muted-foreground">
+          Sin partidas recientes. Sincronizá tu cuenta.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <p className="mb-2 text-xs font-medium text-muted-foreground">Últimas partidas</p>
+      <div className="space-y-1">
+        {matches.map((m) => (
+          <div
+            key={m.matchId}
+            className={[
+              'flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60',
+              m.win ? 'bg-emerald-500/5' : 'bg-red-500/5',
+            ].join(' ')}
+          >
+            <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-muted">
+              {m.championImg ? (
+                <Image
+                  src={m.championImg}
+                  alt={m.championName}
+                  fill
+                  className="object-cover"
+                  sizes="32px"
+                />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center text-sm">⚔️</span>
+              )}
+            </div>
+            <span className="w-16 shrink-0 truncate text-sm font-medium leading-none">
+              {m.championName}
+            </span>
+            <span
+              className="w-14 shrink-0 text-xs font-medium"
+              style={{ color: m.win ? '#4ADE80' : '#F87171' }}
+            >
+              {m.win ? 'Victoria' : 'Derrota'}
+            </span>
+            <span className="font-mono text-xs text-foreground">
+              {m.kills}/{m.deaths}/{m.assists}
+            </span>
+            <span className="font-mono text-xs text-muted-foreground">
+              {formatDuration(m.duration)}
+            </span>
+            <span className="ml-auto shrink-0 rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+              {queueLabel(m.queueId, m.gameMode)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // ─── Tab contents ─────────────────────────────────────────────────────────────
 
 function LolTab({
@@ -263,7 +347,10 @@ function LolTab({
         losses={stat.losses}
       />
       <QuickStats wins={stat.wins} losses={stat.losses} />
-      <MasteryList masteries={stat.masteries} label="Maestría de campeones" emptyIcon="⚔️" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <MasteryList masteries={stat.masteries} label="Maestría de campeones" emptyIcon="⚔️" />
+        <MatchHistory matches={stat.recentMatches} />
+      </div>
     </div>
   );
 }

@@ -4,13 +4,13 @@
  *
  * Routing:
  *   Account / Valorant: https://americas.api.riotgames.com
- *   LoL / TFT (LA):    https://la1.api.riotgames.com
+ *   LoL / TFT (LAS):   https://la2.api.riotgames.com
  */
 
 // ─── Base fetch ───────────────────────────────────────────────────────────────
 
 const AMERICAS = 'https://americas.api.riotgames.com';
-const LA1 = 'https://la1.api.riotgames.com';
+const LA1 = 'https://la2.api.riotgames.com';
 
 function getKey(): string {
   return process.env.RIOT_API_KEY ?? '';
@@ -157,6 +157,39 @@ export async function getLolMatchIds(puuid: string, count = 20): Promise<string[
   );
 }
 
+type LolMatchParticipant = {
+  puuid: string;
+  championName: string;
+  championId: number;
+  win: boolean;
+  kills: number;
+  deaths: number;
+  assists: number;
+  totalMinionsKilled: number;
+  item0: number;
+  item1: number;
+  item2: number;
+  item3: number;
+  item4: number;
+  item5: number;
+  item6: number;
+};
+
+export type LolMatchResponse = {
+  metadata: { matchId: string };
+  info: {
+    gameMode: string;
+    gameDuration: number;
+    gameStartTimestamp: number;
+    queueId: number;
+    participants: LolMatchParticipant[];
+  };
+};
+
+export async function getLolMatch(matchId: string): Promise<LolMatchResponse> {
+  return riotFetch<LolMatchResponse>(AMERICAS, `/lol/match/v5/matches/${matchId}`);
+}
+
 // ─── Valorant ─────────────────────────────────────────────────────────────────
 
 export async function getValMatchList(puuid: string): Promise<ValMatchList> {
@@ -190,7 +223,7 @@ export async function getTftChampionMastery(
 // ─── Data Dragon (champion metadata) ─────────────────────────────────────────
 
 const DDRAGON_VERSION = '14.8.1';
-const DDRAGON_BASE = `https://ddragon.leagueoflegends.com/cdn/${DDRAGON_VERSION}`;
+export const DDRAGON_BASE = `https://ddragon.leagueoflegends.com/cdn/${DDRAGON_VERSION}`;
 
 type DdragonChampionEntry = {
   key: string; // numeric id as string
