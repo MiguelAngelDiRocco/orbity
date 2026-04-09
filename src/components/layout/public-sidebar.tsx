@@ -8,6 +8,7 @@ import {
   LogIn,
   UserPlus,
   Tv,
+  Film,
   Gamepad2,
   Library,
   Users,
@@ -54,13 +55,19 @@ export function PublicSidebar() {
         {/* Discover */}
         <SectionLabel icon={ChevronDown} label={t('discover')} />
         <NavLink
-          href={`/${locale}/login`}
+          href={`/${locale}/discover/series`}
           icon={Tv}
-          label={t('seriesAndMovies')}
+          label={t('series')}
           pathname={pathname}
         />
         <NavLink
-          href={`/${locale}/login`}
+          href={`/${locale}/discover/movies`}
+          icon={Film}
+          label={t('movies')}
+          pathname={pathname}
+        />
+        <NavLink
+          href={`/${locale}/discover/games`}
           icon={Gamepad2}
           label={tHome('games')}
           pathname={pathname}
