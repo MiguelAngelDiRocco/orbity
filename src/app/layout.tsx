@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Syne, DM_Sans, DM_Mono } from 'next/font/google';
-import { ThemeProvider } from 'next-themes';
+import { ThemeProvider } from '@/components/theme-provider';
 import { Providers } from '@/components/providers';
 import './globals.css';
 
@@ -42,8 +42,16 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${syne.variable} ${dmSans.variable} ${dmMono.variable} h-full antialiased`}
     >
+      <head>
+        {/* Prevent flash of unstyled content — must run before React hydration */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `!function(){try{var s=localStorage.getItem('orbita-theme');if(s==='light'||(s==='system'&&!window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.remove('dark')}else{document.documentElement.classList.add('dark')}}catch(e){}}()`,
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col font-body">
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+        <ThemeProvider defaultTheme="dark">
           <Providers>{children}</Providers>
         </ThemeProvider>
       </body>
