@@ -15,7 +15,7 @@ export default async function AppLayout({
   const session = await auth();
 
   if (!session?.user) {
-    redirect(`/${locale}/login`);
+    redirect(`/${locale}`);
   }
 
   const [pendingCount] = await Promise.all([getPendingRequestCount(session.user.id!)]);
