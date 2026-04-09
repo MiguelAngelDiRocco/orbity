@@ -93,67 +93,72 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
       : null;
 
   return (
-    <div className="px-6 py-6 space-y-10 overflow-x-hidden">
+    <div className="px-6 py-6 space-y-10 overflow-x-hidden max-w-full">
       {/* ── SECTION 1: Hero row ─────────────────────────────────────────── */}
-      <div className="flex flex-col gap-6 rounded-lg border border-border bg-card p-8 lg:flex-row lg:items-center lg:justify-between">
-        {/* Left: user identity + XP progress */}
-        <div className="flex items-center gap-4">
-          <Avatar className="h-20 w-20 shrink-0">
-            <AvatarImage src={session?.user?.image ?? undefined} />
-            <AvatarFallback className="bg-[var(--color-amber-muted)] text-primary font-display text-2xl font-700">
-              {initials(session?.user?.name, session?.user?.username)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <h1 className="font-display text-4xl font-800 tracking-tight truncate">
-              Bienvenido, {displayName(session?.user?.name, session?.user?.username)}
-            </h1>
-            <p className="font-mono text-base text-muted-foreground mt-0.5">
-              Nivel {progress.level} · {totalXp.toLocaleString('es-AR')} XP
-            </p>
-            {/* XP progress bar */}
-            <div className="mt-2 w-80">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary transition-all"
-                  style={{ width: `${progress.percentage}%` }}
-                />
-              </div>
-              <p className="mt-1 font-mono text-xs text-muted-foreground">
-                {(progress.needed - progress.current).toLocaleString('es-AR')} XP para nivel{' '}
-                {progress.level + 1}
+      <div className="rounded-lg border border-border bg-card p-6">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-8">
+          {/* Left: user identity + XP progress */}
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <Avatar className="h-16 w-16 shrink-0 lg:h-20 lg:w-20">
+              <AvatarImage src={session?.user?.image ?? undefined} />
+              <AvatarFallback className="bg-[var(--color-amber-muted)] text-primary font-display text-xl font-700 lg:text-2xl">
+                {initials(session?.user?.name, session?.user?.username)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <h1 className="font-display text-2xl font-800 tracking-tight truncate lg:text-3xl">
+                Bienvenido, {displayName(session?.user?.name, session?.user?.username)}
+              </h1>
+              <p className="font-mono text-sm text-muted-foreground mt-0.5">
+                Nivel {progress.level} · {totalXp.toLocaleString('es-AR')} XP
               </p>
+              {/* XP progress bar */}
+              <div className="mt-2 max-w-xs">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all"
+                    style={{ width: `${progress.percentage}%` }}
+                  />
+                </div>
+                <p className="mt-1 font-mono text-xs text-muted-foreground">
+                  {(progress.needed - progress.current).toLocaleString('es-AR')} XP para nivel{' '}
+                  {progress.level + 1}
+                </p>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Right: 4 big stats */}
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:shrink-0">
-          {[
-            {
-              value: steamStats ? `${steamStats.totalHours.toLocaleString('es-AR')}h` : '—',
-              label: 'Steam',
-            },
-            {
-              value: steamStats ? steamStats.totalGames.toLocaleString('es-AR') : '—',
-              label: 'Juegos',
-            },
-            {
-              value: steamStats ? `${steamStats.hours2Weeks}h` : '—',
-              label: 'Esta sem.',
-            },
-            {
-              value: `${streakDays}d`,
-              label: 'Racha',
-            },
-          ].map(({ value, label }) => (
-            <div key={label} className="flex flex-col items-start gap-0.5">
-              <span className="font-mono text-5xl font-medium leading-none tabular-nums">
-                {value}
-              </span>
-              <span className="text-sm text-muted-foreground">{label}</span>
-            </div>
-          ))}
+          {/* Right: 4 stats */}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 lg:shrink-0">
+            {[
+              {
+                value: steamStats ? `${steamStats.totalHours.toLocaleString('es-AR')}h` : '—',
+                label: 'Steam',
+              },
+              {
+                value: steamStats ? steamStats.totalGames.toLocaleString('es-AR') : '—',
+                label: 'Juegos',
+              },
+              {
+                value: steamStats ? `${steamStats.hours2Weeks}h` : '—',
+                label: 'Esta sem.',
+              },
+              {
+                value: `${streakDays}d`,
+                label: 'Racha',
+              },
+            ].map(({ value, label }) => (
+              <div
+                key={label}
+                className="flex flex-col items-center gap-0.5 text-center lg:items-start lg:text-left"
+              >
+                <span className="font-mono text-2xl font-medium leading-none tabular-nums lg:text-3xl">
+                  {value}
+                </span>
+                <span className="text-xs text-muted-foreground">{label}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
