@@ -8,7 +8,6 @@ import {
   LogIn,
   UserPlus,
   Tv,
-  Film,
   Gamepad2,
   Library,
   Users,
@@ -57,13 +56,8 @@ export function PublicSidebar() {
         <NavLink
           href={`/${locale}/discover/series`}
           icon={Tv}
-          label={t('series')}
-          pathname={pathname}
-        />
-        <NavLink
-          href={`/${locale}/discover/movies`}
-          icon={Film}
-          label={t('movies')}
+          label="Series &amp; Películas"
+          subtitle="Catálogo TMDB"
           pathname={pathname}
         />
         <NavLink
@@ -103,12 +97,14 @@ function NavLink({
   href,
   icon: Icon,
   label,
+  subtitle,
   pathname,
   exact,
 }: {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   label: string;
+  subtitle?: string;
   pathname: string;
   exact?: boolean;
 }) {
@@ -126,7 +122,14 @@ function NavLink({
         <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-0.5 rounded-full bg-primary" />
       )}
       <Icon className="h-4 w-4 flex-shrink-0" />
-      {label}
+      {subtitle ? (
+        <span className="flex flex-col">
+          <span>{label}</span>
+          <span className="text-[10px] font-normal text-muted-foreground/60">{subtitle}</span>
+        </span>
+      ) : (
+        label
+      )}
     </Link>
   );
 }
