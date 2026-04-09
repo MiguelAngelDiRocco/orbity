@@ -176,6 +176,24 @@ export async function getTVGenres(): Promise<TMDBGenre[]> {
   return data.genres;
 }
 
+export async function getByGenreTV(genreId: number): Promise<TMDBTVShow[]> {
+  const data = await tmdbFetch<{ results: TMDBTVShow[] }>(
+    '/discover/tv',
+    { with_genres: String(genreId), sort_by: 'popularity.desc' },
+    3600,
+  );
+  return data.results.slice(0, 20);
+}
+
+export async function getByGenreMovie(genreId: number): Promise<TMDBMovie[]> {
+  const data = await tmdbFetch<{ results: TMDBMovie[] }>(
+    '/discover/movie',
+    { with_genres: String(genreId), sort_by: 'popularity.desc' },
+    3600,
+  );
+  return data.results.slice(0, 20);
+}
+
 // ─── Watch providers ─────────────────────────────────────────────────────────
 
 type WatchProviderRaw = {

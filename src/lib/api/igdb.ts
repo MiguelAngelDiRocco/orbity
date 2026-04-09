@@ -151,6 +151,12 @@ export async function getGamesByGenre(genreId: number): Promise<IGDBGame[]> {
   return igdbFetch<IGDBGame[]>('games', body);
 }
 
+/** IGDB genre list — used to power the genre filter bar. */
+export async function getIGDBGenres(): Promise<Array<{ id: number; name: string }>> {
+  const body = `fields id,name; sort name asc; limit 20;`;
+  return igdbFetch<Array<{ id: number; name: string }>>('genres', body);
+}
+
 // ─── Normalised export ────────────────────────────────────────────────────────
 
 export function normaliseGame(g: IGDBGame) {
